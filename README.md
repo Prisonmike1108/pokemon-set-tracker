@@ -8,7 +8,7 @@
 
 1. **[Download pokemon-set-tracker.html](https://github.com/Prisonmike1108/pokemon-set-tracker/releases/latest/download/pokemon-set-tracker.html)**
 2. **Double-click it.** It opens in your web browser. I tested it in Chrome-style browsers (Chrome, Edge); others should work but I haven't tried them.
-3. **Tick off cards.** Open the **Sets** tab, pick a set (Base Set, Jungle and Fossil are ready; press **+ Add set** for any other), and check the cards you own. Use the **Portfolio** tab to log cards with condition and what you paid.
+3. **Tick off cards.** Open the **Sets** tab, pick a set (Base Set, Jungle and Fossil are ready; press **+ Add set** for any other), and check the cards you own. Each card you check is added to your **Portfolio** (Near Mint, quantity 1) and removed again if you uncheck it. Edit an entry there to set its condition, quantity and what you paid.
 
 Prefer not to download anything? **[Open it online](https://prisonmike1108.github.io/pokemon-set-tracker/)** and start right away. Your collection is saved in your browser for that web address, so it is separate from a downloaded copy; use Export and Import to move between them.
 
@@ -16,12 +16,13 @@ Keep the file somewhere you'll find it, such as your Desktop. Your collection is
 
 ## What you get
 
+- **Home page:** the app opens on a Pokémon Center-style front page with a row of Poké Balls that light up as your collection grows, progress for each set, your Portfolio value and 30-day change, and quick actions.
 - **Set checklists:** every card with its picture, rarity, a search box and filters, plus a wishlist and a separate "1st Edition" toggle.
 - **Unlimited by default:** prices and logging assume the Unlimited printing, with 1st Edition as its own choice. For Jungle, Fossil, Team Rocket, Gym and Neo, where TCGplayer only has 1st Edition pictures, the app shows Unlimited scans instead.
 - **Portfolio:** total value, profit and loss, top gainers and losers, and a chart over time.
 - **Buy links:** each card links to the live TCGplayer listings for the condition and printing you pick, so you can compare sellers and shipping there.
 - **Prepare to sell:** add the cards you want to sell (from your Portfolio, or search any card), choose the printing, condition and quantity, and get a suggested list price, what you'd keep after TCGplayer's seller fees, and a link to the live listings for that condition. Pick a pricing style (fast sale, fair price, or patient), then copy the list or download it as a CSV. A web page can't read TCGplayer's live listings, so the suggestion comes from the market price and lowest listing price; check the live listings link before you list. The fee rates are editable under the gear button (the defaults are TCGplayer's standard rates when checked: [see their fees page](https://help.tcgplayer.com/hc/en-us/articles/201357836-Fees)).
-- **Themes and a side menu:** a collapsible menu on the left switches between Sets, Portfolio and Prepare to sell. Its Theme button picks Light, Dark or Auto and one of eight Pokémon-type color themes (Classic, Fire, Water, Grass, Electric, Psychic, Fairy, Dark). On a phone the menu opens from a button at the top.
+- **Themes and a side menu:** a collapsible menu on the left switches between Home, Sets, Portfolio and Prepare to sell. Its Theme button picks Light, Dark or Auto and one of eight Pokémon-type color themes (Classic, Fire, Water, Grass, Electric, Psychic, Fairy, Dark). On a phone the menu opens from a button at the top.
 
 ## Getting fresh prices (optional)
 

@@ -280,6 +280,47 @@
   .pickrow img { width:34px; aspect-ratio:5/7; object-fit:cover; border-radius:4px; background:var(--com-bg); flex:none; }
   .pickrow small { color:var(--muted); display:block; font-weight:400; }
   .picklist { max-height:52vh; overflow:auto; border:1px solid var(--line); border-radius:8px; padding:0 8px; margin:8px 0; }
+  /* ---- Home: a Pokémon Center-style front page ---- */
+  .pc-hero { margin:16px 0 14px; border-radius:18px; overflow:hidden; background:linear-gradient(#ffd6dd 0%,#f7b3c0 62%,#ee90a5 62%,#e47d93 100%); color:#4a1f2d; border:1px solid color-mix(in srgb,#d84a5f 35%,var(--line)); box-shadow:var(--shadow); }
+  :root.dark .pc-hero { background:linear-gradient(#4b2331 0%,#3b1925 62%,#2f121c 62%,#260e17 100%); color:#ffe6ec; border-color:#5a2a3a; }
+  .pc-sign { display:flex; align-items:center; gap:10px; padding:11px 18px; background:#d83f52; color:#fff; font-weight:800; letter-spacing:.01em; }
+  .pc-sign .ball { width:28px; height:28px; flex:none; }
+  .pc-scene { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:26px; padding:24px 22px 26px; align-items:center; }
+  .pc-greet { position:relative; padding:16px 20px; background:#fff; color:#3a1f29; border-radius:18px; box-shadow:0 3px 0 rgba(120,40,60,.18); }
+  .pc-greet::after { content:""; position:absolute; right:-9px; top:50%; width:18px; height:18px; background:#fff; transform:translateY(-50%) rotate(45deg); border-radius:3px; }
+  :root.dark .pc-greet { background:#fff3f5; }
+  .pc-greet b { display:block; font-size:clamp(18px,2.6vw,24px); line-height:1.2; letter-spacing:-.01em; }
+  .pc-greet p { margin:6px 0 0; font-size:14.5px; line-height:1.45; color:#6a3a48; }
+  .pc-machine { padding:14px 16px 12px; text-align:center; color:#5a3040; background:linear-gradient(#fff9f1,#f2e3d4); border:3px solid #fff; border-radius:18px; box-shadow:0 6px 0 #c9788a; }
+  .pc-balls { display:grid; grid-template-columns:repeat(3,1fr); gap:10px 14px; justify-items:center; }
+  .pc-machine .ball { width:46px; height:46px; }
+  .pc-tray { margin-top:10px; padding-top:8px; border-top:2px dashed #d7b6a4; }
+  .pc-tray b { display:block; font-size:30px; line-height:1.05; letter-spacing:-.02em; font-variant-numeric:tabular-nums; color:#b8283d; }
+  .pc-tray span { font-size:13px; }
+  .ball .b-bot { fill:#f4f5f8; stroke:#20242e; stroke-width:2; } .ball .b-top { fill:#e0404f; stroke:#20242e; stroke-width:2; }
+  .ball .b-line { stroke:#20242e; stroke-width:2; fill:none; } .ball .b-btn { fill:#f4f5f8; stroke:#20242e; stroke-width:2; }
+  .ball.off .b-top { fill:#a7a2ac; } .ball.off { opacity:.75; }
+  .ball.on { filter:drop-shadow(0 0 7px #ffd45e); animation:pcglow 2.2s ease-in-out infinite; }
+  .ball.on .b-btn { fill:#fff7c9; }
+  @keyframes pcglow { 0%,100% { filter:drop-shadow(0 0 4px #ffd45e); } 50% { filter:drop-shadow(0 0 11px #ffe28a); } }
+  .pc-panels { display:grid; grid-template-columns:repeat(auto-fit,minmax(310px,1fr)); gap:14px; }
+  .pc-panel { background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); overflow:hidden; display:flex; flex-direction:column; }
+  .pc-panel h3 { margin:0; padding:9px 16px; background:#d83f52; color:#fff; font-size:12.5px; letter-spacing:.07em; text-transform:uppercase; }
+  .pc-body { padding:14px 16px 16px; display:flex; flex-direction:column; gap:10px; flex:1; }
+  .pc-set { display:flex; flex-direction:column; gap:5px; width:100%; min-height:0; padding:9px 11px; text-align:left; font-weight:600; }
+  .pc-set .row { display:flex; justify-content:space-between; gap:10px; font-variant-numeric:tabular-nums; }
+  .pc-set small { color:var(--muted); font-weight:500; }
+  .pc-bar { height:9px; border-radius:999px; background:var(--com-bg); overflow:hidden; }
+  .pc-bar i { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#e0404f,var(--yellow)); }
+  .pc-value { font-size:clamp(30px,4.5vw,40px); font-weight:800; letter-spacing:-.03em; font-variant-numeric:tabular-nums; line-height:1.1; }
+  .pc-chg { font-weight:700; font-variant-numeric:tabular-nums; } .pc-chg.up { color:var(--up); } .pc-chg.down { color:var(--down); } .pc-chg small { color:var(--muted); font-weight:500; }
+  .pc-mover { display:flex; justify-content:space-between; gap:10px; font-size:13.5px; font-variant-numeric:tabular-nums; }
+  .pc-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .pc-act { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-height:72px; padding:12px 14px; text-align:left; }
+  .pc-act b { font-size:15px; } .pc-act span { font-size:12.5px; color:var(--muted); font-weight:500; }
+  .pc-act:hover { border-color:#d83f52; }
+  @media (max-width:720px) { .pc-scene { grid-template-columns:1fr; } .pc-greet::after { display:none; } .pc-actions { grid-template-columns:1fr; } }
+  @media (prefers-reduced-motion: reduce) { .ball.on { animation:none !important; } }
   @media (max-width:480px) { .controls select, .controls button { flex:1 1 calc(50% - 4px); } #reset { flex-basis:100%; } #sort { flex-basis:100%; } }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
 </style>
@@ -289,6 +330,7 @@
 <aside id="side" aria-label="Menu">
   <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" style="fill:#f4f5f8;stroke:#20242e;stroke-width:2"/><path d="M2 16a14 14 0 0 1 28 0z" style="fill:var(--brand-2);stroke:#20242e;stroke-width:2"/><path d="M2 16h28" style="stroke:#20242e;stroke-width:2"/><circle cx="16" cy="16" r="4.2" style="fill:#f4f5f8;stroke:#20242e;stroke-width:2"/></svg><span class="lbl">Pokémon Tracker</span></div>
   <nav id="mainnav" aria-label="Main">
+    <button type="button" data-v="home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span class="lbl">Home</span></button>
     <button type="button" data-v="sets" title="Sets"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span class="lbl">Sets</span></button>
     <button type="button" data-v="portfolio" title="Portfolio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l3-4 3 2 4-6"/></svg><span class="lbl">Portfolio</span></button>
     <button type="button" data-v="sell" title="Prepare to sell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l9 9-8 8-9-9z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg><span class="lbl">Prepare to sell</span></button>
@@ -311,6 +353,7 @@
     </div>
   </div>
 </header>
+<div class="wrap" id="view-home" hidden><div id="home"></div></div>
 <div class="wrap" id="view-port" hidden><div id="portfolio"></div></div>
 <div class="wrap" id="view-sell" hidden><div id="sell"></div></div>
 <div class="wrap" id="view-sets" hidden>
@@ -345,7 +388,7 @@
   <div class="grid" id="cards"></div>
   <h2 id="errhead">Errors &amp; Variants</h2>
   <div class="grid" id="errors"></div>
-  <footer>Progress, wishlist and open set tabs are saved in this browser (localStorage). Use Export to back them up or move them to another device. Prices are TCGplayer market data by finish (fresh with a free JustTCG key added under ⚙, otherwise from a free feed that can be weeks old); open a card and use the condition buttons to see live listings on TCGplayer for that condition.</footer>
+  <footer>Checking a card off adds it to your Portfolio. Progress, wishlist and open set tabs are saved in this browser (localStorage). Use Export to back them up or move them to another device. Prices are TCGplayer market data by finish (fresh with a free JustTCG key added under ⚙, otherwise from a free feed that can be weeks old); open a card and use the condition buttons to see live listings on TCGplayer for that condition.</footer>
 </div>
 </div>
 <dialog id="zoom" aria-label="Card preview">
@@ -532,8 +575,8 @@ function sorter() {
 }
 
 function toggleFirst(c) {
-  if (first[c.id]) delete first[c.id]; else first[c.id] = 1;
-  save(); render();
+  if (!setChecked(c, true, !first[c.id])) return;   // also adds to / removes from the Portfolio
+  render();
   if (dlg.open && dlg.dataset.id === c.id) renderInfo(c);
 }
 function toggleWish(c) {
@@ -600,8 +643,8 @@ function render() {
         if (n < chain.length) { im.dataset.fb = n + 1; im.src = chain[n]; } else im.parentNode.classList.add("fail");
       };
       l.querySelector("input").onchange = e => {
-        if (e.target.checked) have[c.id] = 1; else delete have[c.id];
-        save(); render();
+        if (!setChecked(c, false, e.target.checked)) { e.target.checked = !e.target.checked; return; }   // also adds to / removes from the Portfolio
+        render();
       };
       el.appendChild(l);
     }
@@ -896,10 +939,12 @@ async function updatePrices(auto, id = current) {
       if (changed) { next.prev = {}; for (const n of Object.keys(old.cards)) { const m = mainMarketOf(old, n); if (m != null) next.prev[n] = m; } }
     }
     pricesAll[id] = next; store(PKEY, pricesAll);
+    fixAutoPrintings(id);
     recordHistory(id);
     if (view === "sets" && id === current) { render(); updateStatusLine(); }
     if (view === "portfolio") renderPortfolio();
     if (view === "sell") renderSell();
+    if (view === "home") renderHome();
     if (dlg.open) { const c = findCard(dlg.dataset.id); if (c) renderInfo(c); }
   } catch (err) {
     if (id === current) $("pstatus").textContent = (auto ? "Couldn’t refresh prices automatically" : "Couldn’t reach the price service") + " (it is sometimes down) — " + (pricesAll[id] ? "showing the last saved prices." : "try again in a minute.");
@@ -1014,6 +1059,7 @@ async function addSet(id) {
   }
   if (!tabs.includes(useId)) { tabs.push(useId); store(TKEY, tabs); }
   adddlg.close();
+  if (view !== "sets") showView("sets");
   switchTo(useId);
 }
 $("addclose").onclick = () => adddlg.close();
@@ -1049,13 +1095,14 @@ $("file").onchange = async e => {
       if (Array.isArray(data.sells)) { sells = data.sells; saveSells(); }
     }
     else have = data; // older export: just the collection
-    save(); showView(view); upgradeSets();
+    save(); syncChecklist(); showView(view); upgradeSets();
   } catch (err) { alert("That file isn't a valid collection export."); }
   e.target.value = "";
 };
 $("reset").onclick = () => {
-  if (confirm(`Clear your Unlimited and 1st Edition collection for ${cur().name}? (Other sets and your wishlist are kept.)`)) {
+  if (confirm(`Clear your collection for ${cur().name}? Cards you checked off are also removed from your Portfolio (entries you edited stay). Other sets and your wishlist are kept.`)) {
     for (const c of cur().cards.concat(cur().errors)) { delete have[c.id]; delete first[c.id]; }
+    holds = holds.filter(h => !(h.set === current && untouched(h))); saveHolds();
     save(); render();
   }
 };
@@ -1074,7 +1121,7 @@ let hist = load(HIST, {});    // "set|num|finish" -> [[ms, marketPrice], ...]  (
 let range = load(RKEY, "30D");
 let pview = load(PVKEY, "list");
 const RANGES = { "1D": 864e5, "7D": 7 * 864e5, "30D": 30 * 864e5, "90D": 90 * 864e5, "1Y": 365 * 864e5, "ALL": Infinity };
-const saveHolds = () => store(HKEY, holds);
+const saveHolds = () => { store(HKEY, holds); if (view === "home") renderHome(); };
 const numOrNull = v => (v === "" || v == null || isNaN(+v)) ? null : +v;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
@@ -1238,7 +1285,6 @@ function renderPortfolio() {
     <button type="button" id="pviewbtn" title="Switch between list and grid">${pview === "list" ? "Grid view" : "List view"}</button>
     <button type="button" id="pupd">Update prices</button>
     ${HELPER ? '<button type="button" id="pback" title="Load past prices so the chart shows real history">Backfill history</button>' : ""}
-    <button type="button" id="pimp" title="Add every card you’ve checked in the Sets tab">Import from Sets</button>
     <button type="button" id="pset-gear" aria-label="Condition pricing settings" title="Condition pricing">⚙</button>
     <button type="button" id="padd" class="primary">+ Add card</button>
   </div>
@@ -1252,7 +1298,6 @@ function renderPortfolio() {
   $("pviewbtn").onclick = () => { pview = pview === "list" ? "grid" : "list"; store(PVKEY, pview); renderPortfolio(); };
   $("pupd").onclick = () => updateHeldPrices(false);
   if ($("pback")) $("pback").onclick = openBackfill;
-  $("pimp").onclick = importFromSets;
   $("pset-gear").onclick = openSettings;
   if ($("bn-key")) $("bn-key").onclick = openSettings;
   $("padd").onclick = () => openAddCard();
@@ -1271,9 +1316,9 @@ function renderHoldings() {
   };
   list.sort(sorters[psort]);
   if (!holds.length) {
-    el.innerHTML = `<div class="pempty"><div class="pe-art">🃏</div><h3>Your portfolio is empty</h3><p>Log the cards you own to see what they’re worth and how that changes over time.</p>
-      <button type="button" class="primary" id="pe-add">+ Add your first card</button> <button type="button" id="pe-imp">Import cards from my Sets tab</button></div>`;
-    $("pe-add").onclick = () => openAddCard(); $("pe-imp").onclick = importFromSets; return;
+    el.innerHTML = `<div class="pempty"><div class="pe-art">🃏</div><h3>Your portfolio is empty</h3><p>Check cards off in Sets and they appear here automatically, or add one yourself with the button below.</p>
+      <button type="button" class="primary" id="pe-add">+ Add your first card</button> <button type="button" id="pe-sets">Go to my Sets</button></div>`;
+    $("pe-add").onclick = () => openAddCard(); $("pe-sets").onclick = () => showView("sets"); return;
   }
   if (!list.length) { el.innerHTML = '<div class="empty">No cards match.</div>'; return; }
   el.innerHTML = "";
@@ -1466,15 +1511,18 @@ function openHolding(id) {
   ["f-qty", "f-cost", "f-manual", "f-note"].forEach(i => $(i).onchange = upd);
   $("hclose").onclick = () => hdlg.close();
   $("hsell").onclick = () => { if (!sells.some(s => s.set === h.set && s.num === h.num && s.printing === h.printing && s.cond === h.cond)) { sells.unshift({ id: uid(), set: h.set, num: h.num, name: h.name, setName: h.setName, printing: h.printing, cond: h.cond, qty: h.qty }); saveSells(); } hdlg.close(); showView("sell"); maybeRefreshSells(); };
-  $("hdel").onclick = () => { if (confirm(`Remove ${h.name} from your portfolio?`)) { holds = holds.filter(x => x.id !== id); saveHolds(); hdlg.close(); renderPortfolio(); } };
+  $("hdel").onclick = () => { if (confirm(`Remove ${h.name} from your portfolio?`)) { holds = holds.filter(x => x.id !== id); saveHolds(); uncheckIfGone(h); hdlg.close(); renderPortfolio(); } };
 }
 hdlg.addEventListener("click", e => { if (e.target === hdlg) hdlg.close(); });
 
 // ---- condition pricing settings ----
 const sdlg = $("sdlg");
 function openSettings() {
-  const rerender = () => { if (view === "portfolio") renderPortfolio(); else if (view === "sell") renderSell(); else render(); };
+  const rerender = () => { if (view === "portfolio") renderPortfolio(); else if (view === "sell") renderSell(); else if (view === "home") renderHome(); else render(); };
   $("sbody").innerHTML = `<div class="addhead"><h3>Settings</h3><button type="button" id="sclose" aria-label="Close">✕</button></div>
+    <h4 class="sh">Your name</h4>
+    <form id="nf" class="fields"><label>Shown in the greeting on Home<input name="uname" maxlength="30" autocomplete="off" placeholder="Leave blank for no name" value="${esc(settings.name || "")}"></label>
+      <div class="btnrow"><button type="submit" class="primary">Save name</button></div></form>
     <h4 class="sh">Fresh prices (free)</h4>
     <p class="muted">Prices change daily, but a web page can’t read TCGplayer directly. A free <b>JustTCG</b> key fixes that: this page asks JustTCG for the cards you own, wishlist or hold, including real prices for each condition. ${HELPER ? "The helper is running, so you already get daily prices for whole sets; a key is optional." : ""}</p>
     <ol class="muted steps"><li>Open <a href="https://justtcg.com" target="_blank" rel="noopener noreferrer">justtcg.com</a>, create an account and pick the <b>Free</b> plan (100 lookups a day, 20 cards each).</li><li>Copy your API key from the dashboard and paste it below.</li></ol>
@@ -1511,6 +1559,7 @@ function openSettings() {
     $("ksave").disabled = false;
   };
   if ($("kremove")) $("kremove").onclick = () => { delete settings.jtKey; store(SKEY, settings); openSettings(); rerender(); };
+  $("nf").onsubmit = e => { e.preventDefault(); const n = e.target.uname.value.trim().slice(0, 30); if (n) settings.name = n; else delete settings.name; store(SKEY, settings); sdlg.close(); rerender(); };
   $("sf").onsubmit = e => { e.preventDefault(); for (const k of COND_LIST) settings.condF[k] = Math.min(1, Math.max(0.01, (+e.target[k].value || 100) / 100)); store(SKEY, settings); sdlg.close(); rerender(); };
   $("sreset").onclick = () => { settings.condF = { ...DEFAULT_CONDF }; store(SKEY, settings); sdlg.close(); rerender(); };
   $("ff").onsubmit = e => { e.preventDefault(); const f = e.target; settings.sell.commission = +f.commission.value || 0; settings.sell.processing = +f.processing.value || 0; settings.sell.perOrder = +f.perOrder.value || 0; store(SKEY, settings); sdlg.close(); rerender(); };
@@ -1873,16 +1922,170 @@ function openSellFromPortfolio() {
 }
 sldg.addEventListener("click", e => { if (e.target === sldg) sldg.close(); });
 
+// ====================================================================
+// Checked cards live in the Portfolio: ticking a card adds it, unticking removes it
+// ====================================================================
+const isFirstPrinting = k => String(k).startsWith("1stEdition");
+const isVariantCard = c => SETS[c.set].errors.some(e => e.id === c.id);   // error cards are not separate products, so they stay out of the Portfolio
+// A card with no Portfolio entry yet is logged as Near Mint, quantity 1; `auto` marks it as made by ticking, so an untouched one can be removed silently.
+function printingForTick(c, isFirst) {
+  const p = pricesAll[c.set]?.cards?.[c.num]?.p;
+  if (isFirst) return (p && Object.keys(p).find(isFirstPrinting)) || (c.r === "H" ? "1stEditionHolofoil" : "1stEditionNormal");
+  return p ? defaultPrinting(c) : (c.r === "H" ? "holofoil" : "normal");   // before prices load this is a guess; fixAutoPrintings corrects it
+}
+const holdingFor = (c, isFirst) => holds.find(h => h.set === c.set && h.num === c.num && isFirstPrinting(h.printing) === isFirst);
+function addChecked(c, isFirst) {
+  if (isVariantCard(c) || holdingFor(c, isFirst)) return false;
+  holds.unshift({ id: uid(), set: c.set, num: c.num, name: c.name, setName: SETS[c.set].name, printing: printingForTick(c, isFirst), cond: "Near Mint", qty: 1, cost: null, manual: null, added: new Date().toISOString(), note: "", auto: true });
+  return true;
+}
+const untouched = h => h.auto && h.cond === "Near Mint" && h.qty === 1 && h.cost == null && h.manual == null && !h.note;
+// Tick or untick a card (isFirst: the 1st Edition copy). Returns false if you cancelled.
+function setChecked(c, isFirst, on) {
+  const map = isFirst ? first : have;
+  if (on) {
+    map[c.id] = 1;
+    if (addChecked(c, isFirst)) { saveHolds(); recordHistory(c.set); autoBackfill([c.set]); }
+  } else {
+    const hs = holds.filter(h => h.set === c.set && h.num === c.num && isFirstPrinting(h.printing) === isFirst);
+    const edited = hs.filter(h => !untouched(h));
+    if (edited.length) {
+      const bits = edited.map(h => [h.qty > 1 ? `×${h.qty}` : "", h.cond !== "Near Mint" ? h.cond : "", h.cost != null ? `paid ${money(h.cost)}` : "", h.manual != null ? "your own price" : ""].filter(Boolean).join(", ") || "details you entered").join("; ");
+      if (!confirm(`${c.name} is in your Portfolio with ${bits}. Unchecking it removes it from the Portfolio too. Continue?`)) return false;
+    }
+    delete map[c.id];
+    if (hs.length) { holds = holds.filter(h => !hs.includes(h)); saveHolds(); }
+  }
+  save();
+  return true;
+}
+// Removing a card's last Portfolio entry also unchecks it in Sets, so the two stay in step.
+function uncheckIfGone(h) {
+  const card = SETS[h.set] && SETS[h.set].cards.find(c => c.num === h.num); if (!card) return;
+  const isFirst = isFirstPrinting(h.printing);
+  if (holds.some(x => x.set === h.set && x.num === h.num && isFirstPrinting(x.printing) === isFirst)) return;
+  if (isFirst) delete first[card.id]; else delete have[card.id];
+  save();
+}
+// Every checked card has a Portfolio entry. Runs when the app opens (and after an import), so cards you checked before this existed are added too.
+function syncChecklist() {
+  for (const id of Object.keys(SETS)) fixAutoPrintings(id);   // correct any guessed printing now that saved prices are known
+  let added = 0; const sets = new Set();
+  for (const s of Object.values(SETS)) for (const c of s.cards) {
+    if (have[c.id] && addChecked(c, false)) { added++; sets.add(c.set); }
+    if (first[c.id] && addChecked(c, true)) { added++; sets.add(c.set); }
+  }
+  if (added) {
+    saveHolds(); for (const id of sets) recordHistory(id); autoBackfill([...sets]);
+    toast(`Added ${added} checked card${added === 1 ? "" : "s"} to your Portfolio.`, 7000);
+  }
+  return added;
+}
+// A card checked off before its prices loaded was logged with a guessed printing: switch to the real one once prices are known.
+function fixAutoPrintings(setId) {
+  let changed = false;
+  for (const h of holds) {
+    if (!h.auto || h.set !== setId) continue;
+    const p = pricesAll[h.set]?.cards?.[h.num]?.p; if (!p || p[h.printing]) continue;
+    const card = SETS[h.set].cards.find(c => c.num === h.num); if (!card) continue;
+    const want = isFirstPrinting(h.printing) ? Object.keys(p).find(isFirstPrinting) : defaultPrinting(card);
+    if (want && want !== h.printing && p[want]) { h.printing = want; changed = true; }
+  }
+  if (changed) saveHolds();
+}
+
+// ====================================================================
+// Home: a Pokémon Center-style front page
+// ====================================================================
+const BALL = cls => `<svg class="ball ${cls || ""}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" class="b-bot"/><path d="M2 16a14 14 0 0 1 28 0z" class="b-top"/><path d="M2 16h28" class="b-line"/><circle cx="16" cy="16" r="4.4" class="b-btn"/></svg>`;
+function homeStats() {
+  const rows = tabs.filter(id => SETS[id]).map(id => {
+    const s = SETS[id];
+    return { id, name: s.name, owned: s.cards.filter(c => have[c.id]).length, firsts: s.cards.filter(c => first[c.id]).length, total: s.cards.length };
+  });
+  const owned = rows.reduce((a, r) => a + r.owned, 0), total = rows.reduce((a, r) => a + r.total, 0);
+  return { rows, owned, total, pct: total ? owned / total * 100 : 0 };
+}
+function renderHome() {
+  const root = $("home"); if (!root) return;
+  const st = homeStats(), lit = st.owned ? Math.min(6, Math.max(1, Math.ceil(st.pct / 100 * 6))) : 0;
+  const setsWithCards = st.rows.filter(r => r.owned).length;
+  const pctText = st.pct >= 10 || st.pct === 0 ? Math.round(st.pct) + "%" : st.pct.toFixed(1) + "%";
+  // the Portfolio over the last 30 days, whatever range the Portfolio tab is on
+  const keep = range; range = "30D";
+  const now = total(unit), series = portfolioSeries("30D"), start = series.length ? series[0][1] : now;
+  const hasHist = series.length > 1 && series[series.length - 1][0] - series[0][0] >= 36e5;
+  const delta = now - start, pct = start > 0 ? delta / start * 100 : 0;
+  const movers = holds.map(h => ({ h, c: holdingChange(h) })).filter(x => x.c && Math.abs(x.c.d) > 0.004);
+  const best = movers.slice().sort((a, b) => b.c.d - a.c.d)[0], worst = movers.slice().sort((a, b) => a.c.d - b.c.d)[0];
+  range = keep;
+  const qty = holds.reduce((s, h) => s + h.qty, 0);
+  const nm = (settings.name || "").trim();
+  const greetTitle = (st.owned ? "Welcome back" : "Welcome") + (nm ? ", " + esc(nm) : "") + "!";
+  const greet = st.owned
+    ? `You’ve collected ${st.owned} card${st.owned === 1 ? "" : "s"} across ${setsWithCards} set${setsWithCards === 1 ? "" : "s"}. That’s ${pctText} of the ${st.rows.length} set${st.rows.length === 1 ? "" : "s"} you’re tracking.`
+    : "Check a card off in Sets and it lands in your Portfolio. I’ll keep count of how much of each set you’ve collected.";
+  root.innerHTML = `
+  <section class="pc-hero" aria-label="Welcome">
+    <div class="pc-sign">${BALL()}<span>Your Pokémon Center</span></div>
+    <div class="pc-scene">
+      <div class="pc-greet"><b>${greetTitle}</b><p>${greet}</p></div>
+      <div class="pc-machine" role="img" aria-label="${lit} of 6 Poké Balls lit: ${pctText} of your tracked sets collected">
+        <div class="pc-balls">${[0, 1, 2, 3, 4, 5].map(i => BALL(i < lit ? "on" : "off")).join("")}</div>
+        <div class="pc-tray"><b>${pctText}</b><span>of your tracked sets collected</span></div>
+      </div>
+    </div>
+  </section>
+  <div class="pc-panels">
+    <section class="pc-panel"><h3>Collection</h3><div class="pc-body">
+      ${st.rows.map(r => `<button type="button" class="pc-set" data-set="${r.id}"><span class="row"><span>${esc(r.name)}</span><span>${r.owned} / ${r.total}${r.firsts ? ` <small>· ${r.firsts} 1st Ed.</small>` : ""}</span></span><span class="pc-bar"><i style="width:${r.total ? r.owned / r.total * 100 : 0}%"></i></span></button>`).join("") || '<div class="muted">No sets yet.</div>'}
+      <button type="button" id="hm-addset">+ Add a set</button>
+    </div></section>
+    <section class="pc-panel"><h3>Portfolio</h3><div class="pc-body">
+      ${holds.length ? `<div class="pc-value">${money(now)}</div>
+        <div class="pc-chg ${hasHist ? dir(delta) : ""}">${hasHist ? `${arrow(delta)} ${signed(delta)} (${pctStr(pct)}) <small>past 30 days</small>` : `<small>${qty} card${qty === 1 ? "" : "s"} · the change shows after the next price update</small>`}</div>
+        ${best ? `<div class="pc-mover"><span>Top gainer · ${esc(best.h.name)}</span><b class="up">${signed(best.c.d)}</b></div>` : ""}
+        ${worst && worst.c.d < 0 ? `<div class="pc-mover"><span>Top loser · ${esc(worst.h.name)}</span><b class="down">${signed(worst.c.d)}</b></div>` : ""}`
+        : `<div class="muted">Nothing in your Portfolio yet. Check cards off in Sets and they appear here, or add one with Add a card.</div>`}
+      <button type="button" id="hm-port" style="margin-top:auto">Open Portfolio</button>
+    </div></section>
+    <section class="pc-panel"><h3>Quick actions</h3><div class="pc-body"><div class="pc-actions">
+      <button type="button" class="pc-act" id="hm-addcard"><b>Add a card</b><span>Log a card with its condition</span></button>
+      <button type="button" class="pc-act" id="hm-sets"><b>Check off cards</b><span>Open your set checklists</span></button>
+      <button type="button" class="pc-act" id="hm-sell"><b>Prepare to sell</b><span>Suggested list prices</span></button>
+      <button type="button" class="pc-act" id="hm-upd"><b>Update prices</b><span>Fetch the latest prices</span></button>
+    </div></div></section>
+  </div>`;
+  root.querySelectorAll(".pc-set").forEach(b => b.onclick = () => { showView("sets"); switchTo(b.dataset.set); });
+  $("hm-addset").onclick = () => openAdd();
+  $("hm-port").onclick = () => showView("portfolio");
+  $("hm-addcard").onclick = () => openAddCard();
+  $("hm-sets").onclick = () => showView("sets");
+  $("hm-sell").onclick = () => showView("sell");
+  $("hm-upd").onclick = updateAllPrices;
+}
+async function updateAllPrices() {
+  const ids = [...new Set([...tabs.filter(id => SETS[id]), ...holds.map(h => h.set)])], b = $("hm-upd");
+  if (b) { b.disabled = true; b.querySelector("b").textContent = "Updating…"; }
+  await Promise.all(ids.map(id => updatePrices(false, id)));
+  toast("Prices updated.");
+  if (view === "home") renderHome();
+}
+function maybeRefreshHome() { for (const id of new Set([...tabs.filter(id => SETS[id]), ...holds.map(h => h.set)])) maybeFetchPrices(id); }
+
 // ---- view switching ----
-let view = load(VKEY, "sets");   // first-time visitors land on the set checklists; later visits remember the last tab
+let view = "home";   // the app always opens on Home
 function showView(v) {
-  if (!["sets", "portfolio", "sell"].includes(v)) v = "sets";
+  if (!["home", "sets", "portfolio", "sell"].includes(v)) v = "home";
   view = v; store(VKEY, v);
-  $("view-port").hidden = v !== "portfolio"; $("view-sets").hidden = v !== "sets"; $("view-sell").hidden = v !== "sell"; $("setsHead").hidden = v !== "sets";
-  $("viewtitle").textContent = { sets: "Sets", portfolio: "Portfolio", sell: "Prepare to sell" }[v];
+  $("view-home").hidden = v !== "home"; $("view-port").hidden = v !== "portfolio"; $("view-sets").hidden = v !== "sets"; $("view-sell").hidden = v !== "sell"; $("setsHead").hidden = v !== "sets";
+  $("viewtitle").textContent = { home: "Home", sets: "Sets", portfolio: "Portfolio", sell: "Prepare to sell" }[v];
   document.querySelectorAll("#mainnav button").forEach(b => { b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-current", b.dataset.v === v ? "page" : "false"); });
   document.body.classList.remove("side-open");
-  if (v === "portfolio") { renderPortfolio(); maybeRefreshHeld(); } else if (v === "sell") { renderSell(); maybeRefreshSells(); } else render();
+  if (v === "home") { renderHome(); maybeRefreshHome(); }
+  else if (v === "portfolio") { renderPortfolio(); maybeRefreshHeld(); }
+  else if (v === "sell") { renderSell(); maybeRefreshSells(); }
+  else render();
   syncSticky(); requestAnimationFrame(syncSticky);
 }
 document.querySelectorAll("#mainnav button").forEach(b => b.onclick = () => showView(b.dataset.v));
@@ -1897,6 +2100,7 @@ function syncSticky() {
 const stickyObs = new ResizeObserver(syncSticky);
 stickyObs.observe(document.querySelector("header")); stickyObs.observe($("tabs"));
 addEventListener("resize", syncSticky);
+syncChecklist();   // cards checked off before now get their Portfolio entries
 showView(view); updateStatusLine(); if (view === "sets") maybeFetchPrices(current);
 
 // Sets you added from the Pokémon TCG database: with the helper running, match them to TCGplayer so they get
