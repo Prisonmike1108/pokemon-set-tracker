@@ -357,6 +357,14 @@
   .wchk { display:flex; align-items:center; gap:10px; min-height:40px; font-weight:500; } .wmenu .btnrow { margin-top:10px; }
   @media (max-width:520px) { .wrow { flex-wrap:wrap; } .winfo { flex-basis:calc(100% - 60px); } }
   @media (max-width:480px) { .controls select, .controls button { flex:1 1 calc(50% - 4px); } #reset { flex-basis:100%; } #sort { flex-basis:100%; } }
+  /* Card hover, like the Pokémon TCG card gallery: the picture tilts in 3D toward the pointer, picks up a soft shine and casts a shadow */
+  .art, .wpic, img.hthumb { transition:transform .28s cubic-bezier(.2,.7,.3,1), box-shadow .28s linear; backface-visibility:hidden; }
+  .wpic { display:block; position:relative; flex:none; border-radius:6px; }
+  .wpic img { display:block; }
+  .art::before, .wpic::before { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0; transition:opacity .2s ease;
+    background:linear-gradient(var(--shine-a, 90deg), rgba(255,255,255,.22) 0%, rgba(255,255,255,.22) 5%, rgba(255,255,255,0) 80%); }
+  .tilt-on { transition:transform .05s linear, box-shadow .25s linear !important; box-shadow:5px 5px 20px rgba(0,0,0,.4); position:relative; z-index:3; }
+  .tilt-on::before { opacity:1; }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
 </style>
 </head>
@@ -2232,7 +2240,7 @@ function wishResultsHtml() {
   return '<div class="wrows">' + wishResults.map((r, i) => {
     const on = wishIn(cardId(wishSetId(r), r.num), pick);
     const sel = multi ? `<select data-ls="${i}" aria-label="Which wishlist">${wishLists.map(l => `<option value="${l.id}"${l.id === pick ? " selected" : ""}>${esc(l.name)}</option>`).join("")}</select>` : "";
-    return `<div class="wrow"><img loading="lazy" alt="" src="${esc(wishImg(r))}"><div class="winfo"><b>${esc(r.name)}</b><span>${esc(r.sname)} · #${esc(r.num)}${r.rar ? " · " + esc(r.rar) : ""}</span>${wishPriceHtml(wishPrice(r.pid, wishSetId(r), r.num))}</div><div class="wbtns">${sel}<button type="button" data-i="${i}" class="${on ? "" : "primary"}">${on ? "On list ✓" : multi ? "Add to list" : "Add to wishlist"}</button></div></div>`;
+    return `<div class="wrow"><span class="wpic"><img loading="lazy" alt="" src="${esc(wishImg(r))}"></span><div class="winfo"><b>${esc(r.name)}</b><span>${esc(r.sname)} · #${esc(r.num)}${r.rar ? " · " + esc(r.rar) : ""}</span>${wishPriceHtml(wishPrice(r.pid, wishSetId(r), r.num))}</div><div class="wbtns">${sel}<button type="button" data-i="${i}" class="${on ? "" : "primary"}">${on ? "On list ✓" : multi ? "Add to list" : "Add to wishlist"}</button></div></div>`;
   }).join("") + "</div>" + (wishResults.length >= 60 ? '<div class="muted">Showing the first 60. Add more words to narrow it down.</div>' : "");
 }
 async function wishToggle(r) {
@@ -2264,7 +2272,7 @@ function renderWishlist(keepSearch) {
       <div id="wres">${wishResultsHtml()}</div></section>
     <section class="wlist"><h3>${esc(act.name)} <small>${cards.length} card${cards.length === 1 ? "" : "s"}</small><span class="wmanage">${settings.jtKey && cards.length ? '<button type="button" id="wrefl">Refresh prices</button>' : ""}<button type="button" id="wren">Rename</button>${wishLists.length > 1 ? '<button type="button" id="wdel">Delete list</button>' : ""}</span></h3>
       ${cards.length ? [...bySet].map(([id, list]) => `<div class="sgroup">${esc(SETS[id].name)}</div><div class="wrows">` + list.sort(byNum).map(c => {
-        return `<div class="wrow"><img loading="lazy" alt="" src="${esc(imgUrl(c, wishLayout === "large"))}"><div class="winfo"><b>${esc(c.name)}</b><span>#${esc(c.num)}${rlabel(c) ? " · " + esc(rlabel(c)) : ""}</span>${wishPriceHtml(wishPrice(SETS[c.set].pid[c.num], c.set, c.num))}</div><div class="wbtns"><button type="button" data-got="${esc(c.id)}">Got it</button><button type="button" data-rm="${esc(c.id)}">Remove</button></div></div>`;
+        return `<div class="wrow"><span class="wpic"><img loading="lazy" alt="" src="${esc(imgUrl(c, wishLayout === "large"))}"></span><div class="winfo"><b>${esc(c.name)}</b><span>#${esc(c.num)}${rlabel(c) ? " · " + esc(rlabel(c)) : ""}</span>${wishPriceHtml(wishPrice(SETS[c.set].pid[c.num], c.set, c.num))}</div><div class="wbtns"><button type="button" data-got="${esc(c.id)}">Got it</button><button type="button" data-rm="${esc(c.id)}">Remove</button></div></div>`;
       }).join("") + "</div>").join("") : '<div class="muted">Nothing on this list yet. Search above and press Add.</div>'}
     </section>`;
   root.className = "wl-" + wishLayout;
@@ -2295,6 +2303,24 @@ function renderWishlist(keepSearch) {
   };
   if (!keepSearch) wishResults = [];
   else if (q) { wishResults = wishSearch(q.trim()); $("wres").innerHTML = wishResultsHtml(); }
+}
+
+// Card hover (like the Pokémon TCG card gallery): tilt toward the pointer, a shine on the far side, and a lifted shadow. Mouse only; off for reduced motion.
+{
+  const SEL = ".art, .wpic, img.hthumb", MAX = 13, LIFT = 20;
+  let active = null, box = null;
+  const clear = () => { if (active) { active.classList.remove("tilt-on"); active.style.transform = ""; active.style.removeProperty("--shine-a"); } active = null; box = null; };
+  document.addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const el = e.target.closest && e.target.closest(SEL);
+    if (el !== active) { clear(); if (!el) return; active = el; box = el.getBoundingClientRect(); el.classList.add("tilt-on"); }
+    const px = Math.max(-1, Math.min(1, (e.clientX - box.left) / box.width * 2 - 1)), py = Math.max(-1, Math.min(1, (e.clientY - box.top) / box.height * 2 - 1));
+    active.style.transform = `perspective(1000px) rotateX(${(-py * MAX).toFixed(2)}deg) rotateY(${(px * MAX).toFixed(2)}deg) translateZ(${LIFT}px)`;
+    active.style.setProperty("--shine-a", (Math.atan2(px, -py) * 180 / Math.PI).toFixed(1) + "deg");
+  }, { passive: true });
+  document.addEventListener("pointerleave", clear);
+  document.addEventListener("scroll", clear, { passive: true, capture: true });
+  document.addEventListener("pointerdown", clear);
 }
 
 // A round "back to the top" button on the Wishlist page, so you can get back to the search box after scrolling through results
