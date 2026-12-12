@@ -18,6 +18,7 @@ Keep the file somewhere you'll find it, such as your Desktop. Your collection is
 
 - **Home page:** the app opens on a Pokémon Center-style front page with a row of Poké Balls that light up as your collection grows, progress for each set, your Portfolio value and 30-day change, and quick actions.
 - **Set checklists:** every card with its picture, rarity, a search box and filters, plus a wishlist and a separate "1st Edition" toggle.
+- **Chinese Gem Pack sets:** Gem Pack Vols. 1 to 7 (Simplified Chinese) are in the **+ Add set** list under "Chinese (Simplified)", with full checklists and card pictures. TCGplayer doesn't sell these, so there is no price feed for them; set your own price on a card in the Portfolio to track its value.
 - **Unlimited by default:** prices and logging assume the Unlimited printing, with 1st Edition as its own choice. For Jungle, Fossil, Team Rocket, Gym and Neo, where TCGplayer only has 1st Edition pictures, the app shows Unlimited scans instead.
 - **Portfolio:** total value, profit and loss, top gainers and losers, and a chart over time.
 - **Buy links:** each card links to the live TCGplayer listings for the condition and printing you pick, so you can compare sellers and shipping there.
@@ -44,7 +45,7 @@ The key stays in your browser and is left out of your backup files. *This featur
 
 ## Credits
 
-Set and card catalog snapshot from [TCGCSV](https://tcgcsv.com) (TCGplayer data). Prices from TCGplayer via TCGCSV, pokemontcg.io, or [JustTCG](https://justtcg.com).
+Set and card catalog snapshot from [TCGCSV](https://tcgcsv.com) (TCGplayer data). Prices from TCGplayer via TCGCSV, pokemontcg.io, or [JustTCG](https://justtcg.com). Gem Pack card lists and pictures from [PriceCharting](https://www.pricecharting.com).
 
 ## For power users (optional)
 
