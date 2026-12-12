@@ -321,6 +321,16 @@
   .pc-act:hover { border-color:#d83f52; }
   @media (max-width:720px) { .pc-scene { grid-template-columns:1fr; } .pc-greet::after { display:none; } .pc-actions { grid-template-columns:1fr; } }
   @media (prefers-reduced-motion: reduce) { .ball.on { animation:none !important; } }
+﻿  /* ---- Wishlist ---- */
+  #wishpage { display:grid; gap:14px; margin-top:16px; }
+  .wsearch, .wlist { background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:14px 16px 16px; }
+  .wsearch h3, .wlist h3 { margin:0 0 10px; font-size:15px; } .wlist h3 small { color:var(--muted); font-weight:500; margin-left:6px; }
+  .wsearch input { width:100%; box-sizing:border-box; min-height:44px; margin-bottom:6px; }
+  .wrow { display:flex; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid var(--line); }
+  .wrow img { width:44px; height:62px; object-fit:cover; border-radius:5px; background:var(--com-bg); flex:none; }
+  .winfo { flex:1; min-width:0; display:flex; flex-direction:column; } .winfo b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .winfo span { font-size:12.5px; color:var(--muted); }
+  .wrow button { flex:none; }
+  @media (max-width:520px) { .wrow { flex-wrap:wrap; } .winfo { flex-basis:calc(100% - 60px); } }
   @media (max-width:480px) { .controls select, .controls button { flex:1 1 calc(50% - 4px); } #reset { flex-basis:100%; } #sort { flex-basis:100%; } }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
 </style>
@@ -333,6 +343,7 @@
     <button type="button" data-v="home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span class="lbl">Home</span></button>
     <button type="button" data-v="sets" title="Sets"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span class="lbl">Sets</span></button>
     <button type="button" data-v="portfolio" title="Portfolio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l3-4 3 2 4-6"/></svg><span class="lbl">Portfolio</span></button>
+    <button type="button" data-v="wish" title="Wishlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="lbl">Wishlist</span></button>
     <button type="button" data-v="sell" title="Prepare to sell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l9 9-8 8-9-9z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg><span class="lbl">Prepare to sell</span></button>
   </nav>
   <div class="sidefoot">
@@ -355,6 +366,7 @@
 </header>
 <div class="wrap" id="view-home" hidden><div id="home"></div></div>
 <div class="wrap" id="view-port" hidden><div id="portfolio"></div></div>
+<div class="wrap" id="view-wish" hidden><div id="wishpage"></div></div>
 <div class="wrap" id="view-sell" hidden><div id="sell"></div></div>
 <div class="wrap" id="view-sets" hidden>
   <nav class="tabs" id="tabs" role="tablist" aria-label="Sets"></nav>
@@ -1530,7 +1542,7 @@ hdlg.addEventListener("click", e => { if (e.target === hdlg) hdlg.close(); });
 // ---- condition pricing settings ----
 const sdlg = $("sdlg");
 function openSettings() {
-  const rerender = () => { if (view === "portfolio") renderPortfolio(); else if (view === "sell") renderSell(); else if (view === "home") renderHome(); else render(); };
+  const rerender = () => { if (view === "portfolio") renderPortfolio(); else if (view === "sell") renderSell(); else if (view === "home") renderHome(); else if (view === "wish") renderWishlist(true); else render(); };
   $("sbody").innerHTML = `<div class="addhead"><h3>Settings</h3><button type="button" id="sclose" aria-label="Close">✕</button></div>
     <h4 class="sh">Your name</h4>
     <form id="nf" class="fields"><label>Shown in the greeting on Home<input name="uname" maxlength="30" autocomplete="off" placeholder="Leave blank for no name" value="${esc(settings.name || "")}"></label>
@@ -2085,17 +2097,98 @@ async function updateAllPrices() {
 }
 function maybeRefreshHome() { for (const id of new Set([...tabs.filter(id => SETS[id]), ...holds.map(h => h.set)])) maybeFetchPrices(id); }
 
+﻿// ====================================================================
+// Wishlist: search every set by card name, number or set, and keep the cards you want
+// ====================================================================
+let wishIdx = null;
+function wishIndex() {
+  if (wishIdx) return wishIdx;
+  const rows = [];
+  for (const g of CATALOG.G.slice().sort((a, b) => String(b.d).localeCompare(String(a.d)))) {   // newest sets first
+    const m = g.n.match(/^([A-Za-z0-9]{1,6}):\s*(.+)$/), sname = m ? m[2] : g.n;
+    for (const [num, pid, name, ri] of g.k) rows.push({ gid: g.g, sname, num: String(num), pid, name, rar: CATALOG.R[ri] || "", hay: (name + " " + g.n).toLowerCase() });
+  }
+  for (const s of Object.values(SETS)) if (s.gem) for (const c of s.cards) rows.push({ set: s.id, sname: s.name, num: c.num, img: gemImg(c, false), name: c.name, rar: c.rt, hay: (c.name + " " + s.name + " chinese").toLowerCase() });
+  return (wishIdx = rows);
+}
+function wishSearch(q) {
+  const toks = q.toLowerCase().split(/[\s,]+/).filter(Boolean).map(t => t.replace(/^#/, "")).filter(Boolean);
+  if (!toks.length) return [];
+  const out = [];
+  for (const r of wishIndex()) {
+    let ok = true;
+    for (const t of toks) {
+      const numeric = /^\d+(\/\d+)?$/.test(t), n = t.split("/")[0];
+      const hit = numeric ? (/^\d+$/.test(r.num) ? +r.num === +n : r.num.toLowerCase() === n) : (r.hay.includes(t) || r.num.toLowerCase() === t);
+      if (!hit) { ok = false; break; }
+    }
+    if (ok) { out.push(r); if (out.length >= 60) break; }
+  }
+  return out;
+}
+const wishSetId = r => r.set || existingFor({ id: "tcg-" + r.gid, name: r.sname, year: 0, tcg: true, gid: r.gid }) || "tcg-" + r.gid;
+const wishImg = r => r.img || `https://product-images.tcgplayer.com/fit-in/437x610/${r.pid}.jpg`;
+let wishResults = [];
+function wishResultsHtml() {
+  if (!wishResults.length) return $("wq") && $("wq").value.trim() ? '<div class="muted">No cards match that. Try a Pokémon name, a card number, a set name, or a mix such as “charizard base”.</div>' : "";
+  return wishResults.map((r, i) => {
+    const on = !!wish[cardId(wishSetId(r), r.num)];
+    return `<div class="wrow"><img loading="lazy" alt="" src="${esc(wishImg(r))}"><div class="winfo"><b>${esc(r.name)}</b><span>${esc(r.sname)} · #${esc(r.num)}${r.rar ? " · " + esc(r.rar) : ""}</span></div><button type="button" data-i="${i}" class="${on ? "" : "primary"}">${on ? "On wishlist ✓" : "Add to wishlist"}</button></div>`;
+  }).join("") + (wishResults.length >= 60 ? '<div class="muted">Showing the first 60. Add more words to narrow it down.</div>' : "");
+}
+async function wishToggle(r) {
+  let sid = wishSetId(r);
+  if (!SETS[sid]) { if (!setList) await loadSetList(); await ensureSet(sid); }
+  const c = SETS[sid].cards.find(x => x.num === r.num); if (!c) return;
+  if (wish[c.id]) delete wish[c.id]; else wish[c.id] = 1;
+  save(); renderWishlist(true);
+}
+function wishCards() {
+  const out = [];
+  for (const s of Object.values(SETS)) for (const c of s.cards) if (wish[c.id]) out.push(c);
+  return out;
+}
+function renderWishlist(keepSearch) {
+  const root = $("wishpage"); if (!root) return;
+  const q = keepSearch && $("wq") ? $("wq").value : "";
+  const cards = wishCards(), bySet = new Map();
+  for (const c of cards) { if (!bySet.has(c.set)) bySet.set(c.set, []); bySet.get(c.set).push(c); }
+  root.innerHTML = `
+    <section class="wsearch"><h3>Find a card</h3>
+      <input type="search" id="wq" placeholder="Search by Pokémon, card number or set, e.g. “gengar fossil” or “4”" autocomplete="off" spellcheck="false" value="${esc(q)}">
+      <div id="wres">${wishResultsHtml()}</div></section>
+    <section class="wlist"><h3>Your wishlist <small>${cards.length} card${cards.length === 1 ? "" : "s"}</small></h3>
+      ${cards.length ? [...bySet].map(([id, list]) => `<div class="sgroup">${esc(SETS[id].name)}</div>` + list.sort(byNum).map(c => {
+        const m = mainMarket(c);
+        return `<div class="wrow"><img loading="lazy" alt="" src="${esc(imgUrl(c, false))}"><div class="winfo"><b>${esc(c.name)}</b><span>#${esc(c.num)}${rlabel(c) ? " · " + esc(rlabel(c)) : ""}${m != null ? " · " + money(m) : ""}</span></div><button type="button" data-got="${esc(c.id)}">Got it</button><button type="button" data-rm="${esc(c.id)}">Remove</button></div>`;
+      }).join("")).join("") : '<div class="muted">Nothing here yet. Search above and press Add to wishlist.</div>'}
+    </section>`;
+  const inp = $("wq");
+  inp.oninput = () => { wishResults = wishSearch(inp.value.trim()); $("wres").innerHTML = wishResultsHtml(); };
+  $("wres").onclick = e => { const b = e.target.closest("button[data-i]"); if (b) wishToggle(wishResults[+b.dataset.i]); };
+  root.querySelector(".wlist").onclick = e => {
+    const rm = e.target.closest("[data-rm]"), got = e.target.closest("[data-got]");
+    const id = (rm || got) && (rm || got).dataset[rm ? "rm" : "got"]; if (!id) return;
+    const c = wishCards().find(x => x.id === id); if (!c) return;
+    if (got && !setChecked(c, false, true)) return;   // checking it off also adds it to the Portfolio
+    delete wish[id]; save(); renderWishlist(true);
+  };
+  if (!keepSearch) wishResults = [];
+  else if (q) { wishResults = wishSearch(q.trim()); $("wres").innerHTML = wishResultsHtml(); }
+}
+
 // ---- view switching ----
 let view = "home";   // the app always opens on Home
 function showView(v) {
-  if (!["home", "sets", "portfolio", "sell"].includes(v)) v = "home";
+  if (!["home", "sets", "portfolio", "wish", "sell"].includes(v)) v = "home";
   view = v; store(VKEY, v);
-  $("view-home").hidden = v !== "home"; $("view-port").hidden = v !== "portfolio"; $("view-sets").hidden = v !== "sets"; $("view-sell").hidden = v !== "sell"; $("setsHead").hidden = v !== "sets";
-  $("viewtitle").textContent = { home: "Home", sets: "Sets", portfolio: "Portfolio", sell: "Prepare to sell" }[v];
+  $("view-home").hidden = v !== "home"; $("view-port").hidden = v !== "portfolio"; $("view-sets").hidden = v !== "sets"; $("view-wish").hidden = v !== "wish"; $("view-sell").hidden = v !== "sell"; $("setsHead").hidden = v !== "sets";
+  $("viewtitle").textContent = { home: "Home", sets: "Sets", portfolio: "Portfolio", wish: "Wishlist", sell: "Prepare to sell" }[v];
   document.querySelectorAll("#mainnav button").forEach(b => { b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-current", b.dataset.v === v ? "page" : "false"); });
   document.body.classList.remove("side-open");
   if (v === "home") { renderHome(); maybeRefreshHome(); }
   else if (v === "portfolio") { renderPortfolio(); maybeRefreshHeld(); }
+  else if (v === "wish") renderWishlist();
   else if (v === "sell") { renderSell(); maybeRefreshSells(); }
   else render();
   syncSticky(); requestAnimationFrame(syncSticky);

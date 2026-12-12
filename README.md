@@ -17,13 +17,14 @@ Keep the file somewhere you'll find it, such as your Desktop. Your collection is
 ## What you get
 
 - **Home page:** the app opens on a Pokémon Center-style front page with a row of Poké Balls that light up as your collection grows, progress for each set, your Portfolio value and 30-day change, and quick actions.
+- **Wishlist page:** search every set by Pokémon name, card number or set name (or a mix, like "gengar fossil"), press Add to wishlist, and the card is kept on your list with its picture. "Got it" moves a card into your collection and Portfolio.
 - **Set checklists:** every card with its picture, rarity, a search box and filters, plus a wishlist and a separate "1st Edition" toggle.
 - **Chinese Gem Pack sets:** Gem Pack Vols. 1 to 7 (Simplified Chinese) are in the **+ Add set** list under "Chinese (Simplified)", with full checklists and card pictures. TCGplayer doesn't sell these, so there is no price feed for them; set your own price on a card in the Portfolio to track its value.
 - **Unlimited by default:** prices and logging assume the Unlimited printing, with 1st Edition as its own choice. For Jungle, Fossil, Team Rocket, Gym and Neo, where TCGplayer only has 1st Edition pictures, the app shows Unlimited scans instead.
 - **Portfolio:** total value, profit and loss, top gainers and losers, and a chart over time.
 - **Buy links:** each card links to the live TCGplayer listings for the condition and printing you pick, so you can compare sellers and shipping there.
 - **Prepare to sell:** add the cards you want to sell (from your Portfolio, or search any card), choose the printing, condition and quantity, and get a suggested list price, what you'd keep after TCGplayer's seller fees, and a link to the live listings for that condition. Pick a pricing style (fast sale, fair price, or patient), then copy the list or download it as a CSV. A web page can't read TCGplayer's live listings, so the suggestion comes from the market price and lowest listing price; check the live listings link before you list. The fee rates are editable under the gear button (the defaults are TCGplayer's standard rates when checked: [see their fees page](https://help.tcgplayer.com/hc/en-us/articles/201357836-Fees)).
-- **Themes and a side menu:** a collapsible menu on the left switches between Home, Sets, Portfolio and Prepare to sell. Its Theme button picks Light, Dark or Auto and one of eight Pokémon-type color themes (Classic, Fire, Water, Grass, Electric, Psychic, Fairy, Dark). On a phone the menu opens from a button at the top.
+- **Themes and a side menu:** a collapsible menu on the left switches between Home, Sets, Portfolio, Wishlist and Prepare to sell. Its Theme button picks Light, Dark or Auto and one of eight Pokémon-type color themes (Classic, Fire, Water, Grass, Electric, Psychic, Fairy, Dark). On a phone the menu opens from a button at the top.
 
 ## Getting fresh prices (optional)
 
