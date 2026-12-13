@@ -334,6 +334,12 @@
   #totop[hidden] { display:none; } #totop svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
   .wprice { margin-top:2px; } .wprice b { color:var(--text); font-size:14px; } .wprice small { color:var(--muted); }
   .wlivebar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; font-size:13px; } .wlivebar button { min-height:34px; }
+  .starsky { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:200; }
+  .starflash { position:fixed; inset:0; pointer-events:none; z-index:199; background:radial-gradient(circle at var(--x) var(--y), rgba(255,250,220,.95) 0%, rgba(255,214,61,.45) 25%, rgba(255,214,61,0) 65%); }
+  #cleanstars { position:fixed; left:50%; bottom:136px; transform:translateX(-50%); z-index:201; min-height:48px; padding:0 22px; border-radius:999px; font-size:16px; font-weight:800; background:#ffd93d; color:#3a2a00; border:2px solid #fff; box-shadow:0 6px 20px rgba(0,0,0,.4); }
+  #cleanstars[hidden] { display:none; }
+  .sweeper { position:fixed; left:0; bottom:4px; width:min(340px, 70vw); pointer-events:none; z-index:202; } .sweeper svg { width:100%; height:auto; display:block; overflow:visible; }
+  .sweeper .wheel { animation:sweepwheel .7s linear infinite; } @keyframes sweepwheel { to { transform:rotate(-360deg); } }
   .wbar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; } .wbar span { color:var(--muted); font-size:13px; margin-right:4px; }
   .wbar button { min-height:36px; } .wbar button.on { background:var(--text); color:var(--bg); border-color:var(--text); }
   .wbtns { display:flex; gap:8px; flex:none; }
@@ -591,7 +597,96 @@ function normWish() {
 normWish();
 const wishList = id => wishLists.find(l => l.id === id);
 const wishIn = (cid, lid) => Array.isArray(wish[cid]) && wish[cid].includes(lid);
+﻿// A whole-screen explosion of yellow stars when you add a card to a wishlist. They pile up along the bottom until you clean them up.
+let lastPress = null;
+document.addEventListener("click", e => {
+  const el = e.target.closest && e.target.closest("button, label");
+  if (el && el.id !== "cleanstars") { const r = el.getBoundingClientRect(); lastPress = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+}, true);
+const PILE_BIN = 14, PILE_MAX = 120, STAR_MAX = 1800;
+const storm = { stars: [], pile: [], canvas: null, ctx: null, sprite: null, raf: 0, last: 0, btn: null, sweep: null };
+function stormSetup() {
+  if (storm.canvas) return;
+  const c = storm.canvas = document.createElement("canvas"); c.className = "starsky"; c.setAttribute("aria-hidden", "true");
+  document.body.appendChild(c); storm.ctx = c.getContext("2d");
+  {   // draw the yellow star once, then stamp it
+    const s = storm.sprite = document.createElement("canvas"); s.width = s.height = 64; const g = s.getContext("2d");
+    g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 13 : 30; g[i ? "lineTo" : "moveTo"](32 + Math.cos(a) * r, 32 + Math.sin(a) * r); }
+    g.closePath(); g.lineJoin = "round"; g.fillStyle = "#ffd93d"; g.fill(); g.lineWidth = 3; g.strokeStyle = "#a66a00"; g.stroke();
+  }
+  const b = storm.btn = document.createElement("button"); b.type = "button"; b.id = "cleanstars"; b.textContent = "🧹 Clean up stars"; b.hidden = true; b.onclick = startSweep; document.body.appendChild(b);
+  addEventListener("resize", () => { const h = storm.canvas.height; stormSize(); for (const s of storm.stars) if (s.still) { s.y += storm.canvas.height - h; s.x = Math.min(s.x, storm.canvas.width); } stormDraw(); });
+  stormSize();
+}
+function stormSize() { storm.canvas.width = innerWidth; storm.canvas.height = innerHeight; }
+function stormDraw() {
+  const g = storm.ctx, c = storm.canvas; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+  for (const s of storm.stars) {
+    if (s.wait > 0) continue;
+    const cos = Math.cos(s.rot), sin = Math.sin(s.rot); g.setTransform(cos, sin, -sin, cos, s.x, s.y);
+    g.drawImage(storm.sprite, -s.size / 2, -s.size / 2, s.size, s.size);
+  }
+}
+function burstStars() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  stormSetup();
+  const W = storm.canvas.width, H = storm.canvas.height, at = lastPress || { x: W / 2, y: H / 2 }, many = Math.round(Math.min(700, Math.max(300, W * H / 2600)));
+  for (let i = 0; i < many; i++) {
+    const big = i < many * .45, a = Math.random() * Math.PI * 2;   // part blasts out of the button, the rest pops all over the screen
+    const speed = big ? 250 + Math.random() * 1500 : 60 + Math.random() * 420;
+    storm.stars.push({ x: big ? at.x : Math.random() * W, y: big ? at.y : Math.random() * H * .85, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed - (big ? 250 : 120),
+      rot: Math.random() * 6.3, vr: (Math.random() - .5) * 14, size: 16 + Math.random() * Math.random() * 40, wait: big ? Math.random() * .08 : .08 + Math.random() * .5, still: false });
+  }
+  while (storm.stars.length > STAR_MAX) storm.stars.shift();
+  const flash = document.createElement("div"); flash.className = "starflash"; flash.style.setProperty("--x", at.x + "px"); flash.style.setProperty("--y", at.y + "px");
+  document.body.appendChild(flash); flash.animate([{ opacity: .8 }, { opacity: 0 }], { duration: 600, easing: "ease-out", fill: "forwards" }); setTimeout(() => flash.remove(), 700);
+  if (!storm.sweep) storm.btn.hidden = false;
+  stormRun();
+}
+function stormRun() { if (!storm.raf) { storm.last = performance.now(); storm.raf = requestAnimationFrame(stormStep); } }
+function stormStep(now) {
+  const dt = Math.min(.033, Math.max(0, (now - storm.last) / 1000)); storm.last = now;
+  const W = storm.canvas.width, H = storm.canvas.height; let moving = 0;
+  for (const s of storm.stars) {
+    if (s.still) continue;
+    moving++;
+    if (s.wait > 0) { s.wait -= dt; continue; }
+    s.vy += 1100 * dt; s.vx *= 1 - .9 * dt; s.vy *= 1 - .5 * dt;
+    s.x += s.vx * dt; s.y += s.vy * dt; s.rot += s.vr * dt;
+    if (s.x < 4) { s.x = 4; s.vx = Math.abs(s.vx) * .6; } else if (s.x > W - 4) { s.x = W - 4; s.vx = -Math.abs(s.vx) * .6; }
+    const bin = s.x / PILE_BIN | 0, floor = H - (storm.pile[bin] || 0) - s.size * .35;
+    if (s.vy > 0 && s.y >= floor) {   // land and join the pile
+      s.still = true; s.y = (storm.pile[bin] || 0) >= PILE_MAX ? H - Math.random() * PILE_MAX : floor;
+      storm.pile[bin] = Math.min(PILE_MAX, (storm.pile[bin] || 0) + s.size * .3);
+    }
+  }
+  if (storm.sweep) sweepStep(now);
+  stormDraw();
+  storm.raf = moving || storm.sweep ? requestAnimationFrame(stormStep) : 0;
+}
+// An original cartoon ice resurfacer and its grumpy driver
+const SWEEPER = `<svg viewBox="0 0 290 172" aria-hidden="true"><g stroke="#161616" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"> <path d="M174 100q-3-34 16-40h20q14 6 14 40z" fill="#2f6fd0"/> <path d="M188 61q-13-2-14-14l-7-3 7-7q2-13 17-13 16 0 16 18 0 19-19 19z" fill="#e8b48a"/> <path d="M174 30q3-18 22-17 17 1 17 19z" fill="#f5c518"/><path d="M176 29l-20 5q8 8 24 1z" fill="#f5c518"/> <path d="M177 37l11 4M195 40l9-3" fill="none"/><circle cx="184" cy="44" r="1.6" fill="#161616"/><circle cx="199" cy="44" r="1.6" fill="#161616"/> <path d="M172 53q9-8 22 0-11 1-22 0z" fill="#4a2c17" stroke-width="3"/><path d="M207 41q7 0 4 8" fill="#e8b48a" stroke-width="3"/> <path d="M14 62q0-12 12-12l124 6q9 1 11 10l6 22h48l7-44q2-9 11-7l17 5q8 3 8 12l3 74q0 11-12 11L30 142q-13 0-13-12z" fill="#e23b32"/> <path d="M17 112l244-6v13l-243 6z" fill="#f5c518"/> <path d="M162 82q17 12 40 8" fill="none" stroke="#2f6fd0" stroke-width="11"/><circle cx="163" cy="81" r="6" fill="#e8b48a" stroke-width="3"/> <path d="M156 66l12 24M150 70q10-12 16-2" fill="none"/> <g transform="rotate(-4 135 123)"><rect x="96" y="106" width="78" height="35" rx="3" fill="#fffdf2" stroke-width="3"/><g stroke="none" fill="#161616" font-family="'Comic Sans MS','Chalkboard SE',cursive" font-weight="700" font-size="15" text-anchor="middle"><text x="135" y="121">BORN TO</text><text x="135" y="136">SWEEP!</text></g></g> <g stroke="none" fill="#fff" font-family="'Comic Sans MS','Chalkboard SE',cursive" font-weight="700" text-anchor="middle"><text x="84" y="80" font-size="19">STAR CREW</text><text x="84" y="99" font-size="12">no star left behind</text></g> <path d="M254 128h22q8 2 8 12v24h-34q-4-18 4-36z" fill="#2b2b2b"/> <path d="M92 148h84" fill="none" stroke-width="7"/> <path d="M34 142q3-30 32-30t32 30M172 140q3-30 32-30t32 30" fill="#161616"/> <g class="wheel" style="transform-origin:66px 142px"><circle cx="66" cy="142" r="25" fill="#333"/><circle cx="66" cy="142" r="13" fill="#e9e9ef"/><path d="M66 132v20M56 142h20" fill="none" stroke-width="3"/></g> <g class="wheel" style="transform-origin:204px 142px"><circle cx="204" cy="142" r="25" fill="#333"/><circle cx="204" cy="142" r="13" fill="#e9e9ef"/><path d="M204 132v20M194 142h20" fill="none" stroke-width="3"/></g> <path d="M262 92l22-4M264 108h24M118 24l20-16M236 20l18-14" fill="none" stroke-width="2.5"/> </g></svg>`;
+function startSweep() {
+  if (storm.sweep) return;
+  const el = document.createElement("div"); el.className = "sweeper"; el.innerHTML = SWEEPER; document.body.appendChild(el);
+  storm.btn.hidden = true;
+  const w = el.offsetWidth || 280, from = innerWidth, dur = Math.max(3500, (innerWidth + w) * 2.6);
+  storm.sweep = { el, w, from, dur, start: performance.now() };
+  el.style.transform = `translateX(${from}px)`;
+  stormRun();
+}
+function sweepStep(now) {
+  const sw = storm.sweep, t = Math.min(1, (now - sw.start) / sw.dur), x = sw.from - (sw.from + sw.w) * t, edge = x + sw.w - 30;   // the blade at the back does the cleaning
+  sw.el.style.transform = `translateX(${x}px)`;
+  storm.stars = storm.stars.filter(s => !(s.x >= edge && (s.still || s.y > storm.canvas.height - 190)));   // swept up as it passes
+  for (let b = Math.max(0, edge / PILE_BIN | 0); b < storm.pile.length; b++) storm.pile[b] = 0;
+  if (t >= 1) {
+    sw.el.remove(); storm.sweep = null;
+    storm.btn.hidden = !storm.stars.length;
+  }
+}
 function wishSet(cid, lid, on) {
+  if (on && !wishIn(cid, lid)) burstStars();
   const a = (Array.isArray(wish[cid]) ? wish[cid] : []).filter(x => x !== lid);
   if (on) a.push(lid);
   if (a.length) wish[cid] = a; else delete wish[cid];
