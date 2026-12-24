@@ -372,19 +372,56 @@
   .tilt-on { transition:transform .05s linear, box-shadow .25s linear !important; box-shadow:5px 5px 20px rgba(0,0,0,.4); position:relative; z-index:3; }
   .tilt-on::before { opacity:1; }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+
+  /* ---- Dashboard layout: banner, tabs across the top, icon rail, stat tiles, two columns ---- */
+  :root { --sw:50px; --k1:#4f9d74; --k2:#d0686c; --k3:#5f7fb8; --k4:#9479c4; }
+  body { font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+  .wrap, #view-wish.wrap { max-width:none; padding:0 28px; }
+  header { top:0; background:var(--bg); color:var(--text); border:0; box-shadow:none; padding:8px 0 0; }
+  header .topbar { justify-content:space-between; }
+  header > .wrap { padding-top:0; }
+  header > .wrap { margin:0 28px; padding:12px 20px; border:1px solid var(--line); border-radius:18px; background:linear-gradient(135deg,color-mix(in srgb,var(--brand-2) 26%,var(--card)),var(--card)); }
+  header h1, header h1 { margin:0; font-size:1.3rem; letter-spacing:0; } header small { color:var(--muted); font-size:13px; }
+  header .bar { background:var(--com-bg); } header #pct { color:var(--text); }
+  .navwrap { position:sticky; top:var(--hh,0px); z-index:19; background:var(--bg); }
+  #mainnav { flex-direction:row; gap:2px; overflow-x:auto; scrollbar-width:none; border-bottom:1px solid var(--line); margin:10px 0 0; }
+  #mainnav button { flex:none; display:flex; align-items:center; gap:8px; background:none; border:0; border-bottom:2px solid transparent; border-radius:0; color:var(--muted); font-weight:500; padding:11px 16px; white-space:nowrap; box-shadow:none; }
+  #mainnav button svg { display:none; }
+  #mainnav button.on { color:var(--text); border-bottom-color:var(--brand-2); background:none; box-shadow:none; font-weight:600; }
+  #view-sets .tabs { top:calc(var(--hh,0px) + var(--nh,0px)); }
+  .controls { top:calc(var(--hh,0px) + var(--nh,0px) + var(--th,0px)) !important; }
+  #side { width:var(--sw); padding:0; gap:6px; background:transparent; border:0; box-shadow:none; transform:none; overflow:visible; pointer-events:none; }
+  #side .brand, #side .lbl, #sidecollapse, #menubtn, .scrim { display:none !important; }
+  .sidefoot { margin:0; padding:0; border:0; gap:6px; }
+  #side button { pointer-events:auto; width:var(--sw); height:var(--sw); justify-content:center; padding:0; border-radius:0 12px 12px 0; background:color-mix(in srgb,var(--bg) 86%,#000); color:rgba(255,255,255,.6); }
+  #side button:hover { color:#fff; background:color-mix(in srgb,var(--brand-2) 45%,#000); }
+  #side button svg { width:24px; height:24px; }
+  #themepop { top:8px; bottom:auto; left:calc(var(--sw) + 8px) !important; max-height:calc(100vh - 16px); overflow:auto; }
+  button, select, input[type=search] { border-radius:10px; }
+  .wsearch, .wlist, .hero, .stat, .pc-panel { --cc:var(--k3); border:1px solid color-mix(in srgb,var(--cc) 28%,var(--line)); border-left:4px solid var(--cc); border-radius:16px; border-top-width:1px;
+    background:radial-gradient(85% 110% at 100% 0%,color-mix(in srgb,var(--cc) 13%,transparent),transparent 58%),var(--card); box-shadow:0 6px 18px -12px color-mix(in srgb,var(--cc) 45%,transparent); }
+  .stat { border-top:1px solid color-mix(in srgb,var(--cc) 28%,var(--line)); }
+  .stat.r-H { --cc:var(--holo); } .stat.r-R { --cc:var(--rare); } .stat.r-U { --cc:var(--unc); } .stat.r-C { --cc:var(--com); } .stat.r-E { --cc:var(--danger); } .stat.r-O { --cc:var(--oth); } .stat.r-W, .stat.r-F { --cc:var(--yellow); }
+  .wlist { --cc:var(--k4); }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin:16px 0; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:14px 20px; }
+  .kpi span { color:var(--muted); font-weight:600; font-size:.95rem; } .kpi b { display:block; font-size:2rem; font-weight:650; letter-spacing:-.02em; margin:4px 0 2px; font-variant-numeric:tabular-nums; } .kpi small { color:var(--muted); }
+  .ovgrid { display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:22px; align-items:start; }
+  .ovmain, .ovside { display:flex; flex-direction:column; gap:16px; min-width:0; }
+  .ovside .pc-hero { margin:0; } .ovside .pc-scene { grid-template-columns:1fr; gap:16px; padding:18px; } .ovside .pc-greet::after { display:none; }
+  .pc-panel h3 { background:none; color:var(--text); text-transform:none; letter-spacing:0; font-size:1.05rem; padding:18px 22px 0; }
+  .pc-body { padding:14px 22px 20px; }
+  .ovmain .pc-panel:first-child { --cc:var(--k3); } .ovmain .pc-panel + .pc-panel { --cc:var(--k1); } .ovside .pc-panel { --cc:var(--k4); }
+  @media (max-width:1180px) { .ovgrid { grid-template-columns:minmax(0,1fr); } .ovside { order:-1; } }
+  @media (max-width:760px) { :root { --sw:44px; } .wrap, #view-wish.wrap { padding:0 10px; } header > .wrap { margin:0 10px; } #mainnav button { padding:9px 12px; } .kpis { grid-template-columns:1fr 1fr; gap:10px; } .kpi { padding:10px 14px; } .kpi b { font-size:1.5rem; }
+    #main { margin-left:0; } #side { width:100%; inset:auto 0 0 auto; height:auto; } .sidefoot { flex-direction:row; justify-content:flex-end; } #side button { border-radius:12px 12px 0 0; }
+    body { padding-bottom:52px; } #totop { bottom:60px; } #themepop { top:auto; bottom:52px; left:12px !important; } }
 </style>
 </head>
 <body>
 <div class="scrim" id="scrim"></div>
 <aside id="side" aria-label="Menu">
   <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" style="fill:#f4f5f8;stroke:#20242e;stroke-width:2"/><path d="M2 16a14 14 0 0 1 28 0z" style="fill:var(--brand-2);stroke:#20242e;stroke-width:2"/><path d="M2 16h28" style="stroke:#20242e;stroke-width:2"/><circle cx="16" cy="16" r="4.2" style="fill:#f4f5f8;stroke:#20242e;stroke-width:2"/></svg><span class="lbl">Pokémon Tracker</span></div>
-  <nav id="mainnav" aria-label="Main">
-    <button type="button" data-v="home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span class="lbl">Home</span></button>
-    <button type="button" data-v="sets" title="Sets"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span class="lbl">Sets</span></button>
-    <button type="button" data-v="portfolio" title="Portfolio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l3-4 3 2 4-6"/></svg><span class="lbl">Portfolio</span></button>
-    <button type="button" data-v="wish" title="Wishlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="lbl">Wishlist</span></button>
-    <button type="button" data-v="sell" title="Prepare to sell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l9 9-8 8-9-9z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg><span class="lbl">Prepare to sell</span></button>
-  </nav>
   <div class="sidefoot">
     <button type="button" id="themebtn" title="Theme" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.6-2-.4-1 .3-2 1.4-2H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg><span class="lbl" id="themelbl">Theme</span></button>
     <button type="button" id="sidegear" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span class="lbl">Settings</span></button>
@@ -395,7 +432,7 @@
 <div id="main">
 <header>
   <div class="wrap">
-    <div class="topbar"><button type="button" id="menubtn" aria-label="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1 id="viewtitle">Sets</h1></div>
+    <div class="topbar"><div><h1>Pokémon Tracker</h1><small id="viewtitle">Home</small></div><button type="button" id="menubtn" aria-label="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
     <div id="setsHead" hidden>
     <p class="sub" id="sub"></p>
     <div class="progress-row"><div id="summary" aria-live="polite"></div><div id="pct"></div></div>
@@ -403,6 +440,15 @@
     </div>
   </div>
 </header>
+<div class="wrap navwrap">
+  <nav id="mainnav" aria-label="Main">
+    <button type="button" data-v="home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span class="lbl">Home</span></button>
+    <button type="button" data-v="sets" title="Sets"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span class="lbl">Sets</span></button>
+    <button type="button" data-v="portfolio" title="Portfolio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l3-4 3 2 4-6"/></svg><span class="lbl">Portfolio</span></button>
+    <button type="button" data-v="wish" title="Wishlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="lbl">Wishlist</span></button>
+    <button type="button" data-v="sell" title="Prepare to sell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l9 9-8 8-9-9z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg><span class="lbl">Prepare to sell</span></button>
+  </nav>
+</div>
 <div class="wrap" id="view-home" hidden><div id="home"></div></div>
 <div class="wrap" id="view-port" hidden><div id="portfolio"></div></div>
 <div class="wrap" id="view-wish" hidden><div id="wishpage"></div></div>
@@ -2208,6 +2254,26 @@ function renderHome() {
     ? `You’ve collected ${st.owned} card${st.owned === 1 ? "" : "s"} across ${setsWithCards} set${setsWithCards === 1 ? "" : "s"}. That’s ${pctText} of the ${st.rows.length} set${st.rows.length === 1 ? "" : "s"} you’re tracking.`
     : "Check a card off in Sets and it lands in your Portfolio. I’ll keep count of how much of each set you’ve collected.";
   root.innerHTML = `
+  <div class="kpis">
+    <div class="kpi" style="--c:var(--k1)"><span>Cards collected</span><b>${st.owned}</b><small>of ${st.total} in your sets</small></div>
+    <div class="kpi" style="--c:var(--k3)"><span>Sets tracked</span><b>${st.rows.length}</b><small>${setsWithCards} started</small></div>
+    <div class="kpi" style="--c:var(--k4)"><span>Portfolio value</span><b>${money(now)}</b><small>${qty} card${qty === 1 ? "" : "s"}</small></div>
+    <div class="kpi" style="--c:var(--k2)"><span>On your wishlists</span><b>${Object.keys(wish).length}</b><small>${wishLists.length} list${wishLists.length === 1 ? "" : "s"}</small></div>
+  </div>
+  <div class="ovgrid">
+  <div class="ovmain">
+    <section class="pc-panel"><h3>Collection</h3><div class="pc-body">
+      ${st.rows.map(r => `<button type="button" class="pc-set" data-set="${r.id}"><span class="row"><span>${esc(r.name)}</span><span>${r.owned} / ${r.total}${r.firsts ? ` <small>· ${r.firsts} 1st Ed.</small>` : ""}</span></span><span class="pc-bar"><i style="width:${r.total ? r.owned / r.total * 100 : 0}%"></i></span></button>`).join("") || '<div class="muted">No sets yet.</div>'}
+      <button type="button" id="hm-addset">+ Add a set</button>
+    </div></section>
+    <section class="pc-panel"><h3>Quick actions</h3><div class="pc-body"><div class="pc-actions">
+      <button type="button" class="pc-act" id="hm-addcard"><b>Add a card</b><span>Log a card with its condition</span></button>
+      <button type="button" class="pc-act" id="hm-sets"><b>Check off cards</b><span>Open your set checklists</span></button>
+      <button type="button" class="pc-act" id="hm-sell"><b>Prepare to sell</b><span>Suggested list prices</span></button>
+      <button type="button" class="pc-act" id="hm-upd"><b>Update prices</b><span>Fetch the latest prices</span></button>
+    </div></div></section>
+  </div>
+  <aside class="ovside">
   <section class="pc-hero" aria-label="Welcome">
     <div class="pc-sign">${BALL()}<span>Your Pokémon Center</span></div>
     <div class="pc-scene">
@@ -2218,11 +2284,6 @@ function renderHome() {
       </div>
     </div>
   </section>
-  <div class="pc-panels">
-    <section class="pc-panel"><h3>Collection</h3><div class="pc-body">
-      ${st.rows.map(r => `<button type="button" class="pc-set" data-set="${r.id}"><span class="row"><span>${esc(r.name)}</span><span>${r.owned} / ${r.total}${r.firsts ? ` <small>· ${r.firsts} 1st Ed.</small>` : ""}</span></span><span class="pc-bar"><i style="width:${r.total ? r.owned / r.total * 100 : 0}%"></i></span></button>`).join("") || '<div class="muted">No sets yet.</div>'}
-      <button type="button" id="hm-addset">+ Add a set</button>
-    </div></section>
     <section class="pc-panel"><h3>Portfolio</h3><div class="pc-body">
       ${holds.length ? `<div class="pc-value">${money(now)}</div>
         <div class="pc-chg ${hasHist ? dir(delta) : ""}">${hasHist ? `${arrow(delta)} ${signed(delta)} (${pctStr(pct)}) <small>past 30 days</small>` : `<small>${qty} card${qty === 1 ? "" : "s"} · the change shows after the next price update</small>`}</div>
@@ -2231,12 +2292,7 @@ function renderHome() {
         : `<div class="muted">Nothing in your Portfolio yet. Check cards off in Sets and they appear here, or add one with Add a card.</div>`}
       <button type="button" id="hm-port" style="margin-top:auto">Open Portfolio</button>
     </div></section>
-    <section class="pc-panel"><h3>Quick actions</h3><div class="pc-body"><div class="pc-actions">
-      <button type="button" class="pc-act" id="hm-addcard"><b>Add a card</b><span>Log a card with its condition</span></button>
-      <button type="button" class="pc-act" id="hm-sets"><b>Check off cards</b><span>Open your set checklists</span></button>
-      <button type="button" class="pc-act" id="hm-sell"><b>Prepare to sell</b><span>Suggested list prices</span></button>
-      <button type="button" class="pc-act" id="hm-upd"><b>Update prices</b><span>Fetch the latest prices</span></button>
-    </div></div></section>
+  </aside>
   </div>`;
   root.querySelectorAll(".pc-set").forEach(b => b.onclick = () => { showView("sets"); switchTo(b.dataset.set); });
   $("hm-addset").onclick = () => openAdd();
@@ -2452,6 +2508,7 @@ document.querySelectorAll("#mainnav button").forEach(b => b.onclick = () => show
 // Keep the sticky header / set tabs / filter bar stacked below each other
 function syncSticky() {
   const hh = document.querySelector("header").offsetHeight, t = $("tabs");
+  document.documentElement.style.setProperty("--nh", document.querySelector(".navwrap").offsetHeight + "px");
   const th = getComputedStyle(t).position === "sticky" && !$("view-sets").hidden ? t.offsetHeight : 0;
   document.documentElement.style.setProperty("--hh", hh + "px");
   document.documentElement.style.setProperty("--th", th + "px");
