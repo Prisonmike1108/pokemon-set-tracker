@@ -416,6 +416,33 @@
   @media (max-width:760px) { :root { --sw:44px; } .wrap, #view-wish.wrap { padding:0 10px; } header > .wrap { margin:0 10px; } #mainnav button { padding:9px 12px; } .kpis { grid-template-columns:1fr 1fr; gap:10px; } .kpi { padding:10px 14px; } .kpi b { font-size:1.5rem; }
     #main { margin-left:0; } #side { width:100%; inset:auto 0 0 auto; height:auto; } .sidefoot { flex-direction:row; justify-content:flex-end; } #side button { border-radius:12px 12px 0 0; }
     body { padding-bottom:52px; } #totop { bottom:60px; } #themepop { top:auto; bottom:52px; left:12px !important; } }
+
+  /* ---- UI review fixes ---- */
+  #side button { background:var(--card); color:var(--text); border:1px solid var(--line); border-left:0; }
+  #side button:hover { background:var(--com-bg); color:var(--text); }
+  #stats { display:flex; overflow-x:auto; gap:8px; margin:10px 0; padding-bottom:4px; scrollbar-width:thin; }
+  #stats .stat { flex:1 0 118px; padding:8px 12px; border-radius:12px; } #stats .stat b { font-size:17px; white-space:nowrap; } #stats .stat span { display:block; font-size:12px; white-space:nowrap; }
+  header .progress-row { margin-top:2px; } header .bar { height:6px; margin-top:3px; } #summary b { font-size:16px; }
+  button.wish { width:44px; height:44px; min-width:44px; min-height:44px; top:10px; left:10px; }
+  button.first { min-width:44px; min-height:40px; }
+  .ranges button, .wbar button, .seg button, .wmanage button { min-height:44px; }
+  label.item:not(.have) .art img { opacity:.8; }
+  @media (max-width:1180px) { .ovgrid { grid-template-columns:minmax(0,1fr) 300px; gap:16px; } .ovside { order:0; } }
+  @media (max-width:900px) { .ovgrid { grid-template-columns:minmax(0,1fr); } }
+  @media (max-width:760px) {
+    body { padding-bottom:0; } #totop { bottom:20px; }
+    #side { position:fixed; inset:20px 20px auto auto; width:auto; height:auto; z-index:40; } .sidefoot { gap:6px; }
+    #side button { width:44px; height:44px; min-height:44px; border:1px solid var(--line); border-radius:10px; }
+    header .topbar { padding-right:96px; } header h1 { font-size:1.1rem; } header > .wrap { padding:8px 10px; }
+    #themepop { top:72px; bottom:auto; left:auto !important; right:10px; max-height:calc(100vh - 84px); }
+    #mainnav { margin-top:4px; } #mainnav button { flex:1 1 auto; justify-content:center; padding:8px 3px; font-size:12.5px; white-space:normal; line-height:1.2; }
+    #view-sets .tabs { padding:6px 0 2px; }
+    #view-sets .controls { flex-wrap:nowrap; overflow-x:auto; padding:6px 0; }
+    #view-sets .controls > * { flex:0 0 auto; width:auto; } #view-sets .controls input[type=search] { flex:0 0 190px; min-width:0; }
+  }
+  #view-sets .controls { flex-wrap:nowrap; overflow-x:auto; padding:4px 0; margin-bottom:2px; } #view-sets .controls > * { flex:0 0 auto; width:auto; }
+  #view-sets .controls input[type=search] { flex:1 1 170px; min-width:170px; } #view-sets .controls button, #view-sets .controls select { padding:6px 10px; }
+  #view-sets .tabs { padding:8px 0 2px; } #view-sets h2 { margin:8px 0; } #stats { margin:6px 0; }
 </style>
 </head>
 <body>
