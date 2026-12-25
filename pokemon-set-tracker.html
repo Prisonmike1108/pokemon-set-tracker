@@ -560,6 +560,31 @@
   .cost-box { padding:10px 12px; border:1px solid var(--line); border-radius:4px; background:color-mix(in srgb,var(--bg) 45%,var(--card)); min-width:0; } .cost-box span { display:block; color:var(--muted); font-size:12px; font-weight:600; white-space:nowrap; } .cost-box b { font-size:17px; letter-spacing:-.025em; font-variant-numeric:tabular-nums; }
   #hm-cost .muted { color:var(--muted); font-size:12.5px; }
   @media (max-width:599px) { .cost-boxes { grid-template-columns:minmax(0,1fr); gap:5px; } .cost-box { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; } .cost-seg { width:100%; } .cost-seg button { flex:1 1 auto; padding:4px 6px; font-size:13px; white-space:nowrap; } .cost-bar select { width:100%; } }
+/* ---- breakdown window and clickable numbers ---- */
+button.stat, button.kpi, button.cost-box { display:block; width:100%; min-height:0; font:inherit; font-weight:500; text-align:left; color:var(--text); cursor:pointer; position:relative; }
+#stats button.stat { width:auto; padding-right:28px; }
+button.stat::after, button.kpi::after { content:"›"; position:absolute; right:12px; top:8px; font-size:18px; line-height:1; color:var(--muted); opacity:.65; transition:transform .15s,opacity .15s; }
+button.stat:hover::after, button.kpi:hover::after { transform:translateX(3px); opacity:1; }
+button.stat:hover, button.kpi:hover, button.cost-box:hover { border-color:var(--brand-2); }
+button.cost-box { display:block; } button.cost-box:hover { background:var(--card); }
+#summary button, .alloclegend button, button.linkish { min-height:0; padding:2px 4px; margin:-2px -4px; border:0; background:none; color:inherit; font:inherit; text-align:left; border-radius:4px; }
+#summary button:hover, .alloclegend button:hover, button.linkish:hover { background:color-mix(in srgb,var(--text) 9%,transparent); }
+button.linkish { color:var(--link); font-weight:600; } #summary button::after { content:" ›"; color:var(--muted); }
+.allocbar i[data-d] { cursor:pointer; }
+dialog#ddlg { width:min(94vw,820px); } dialog#ddlg .addbox { gap:12px; padding:18px; overflow:auto; }
+.dhead { display:flex; align-items:center; gap:10px; } .dhead > div { flex:1; min-width:0; } .dhead h3 { margin:0; font-size:20px; letter-spacing:-.02em; } .dhead small { color:var(--muted); font-size:13px; }
+.dhead button { flex:none; min-width:44px; padding:6px 10px; }
+.dbar { height:7px; border-radius:99px; background:var(--line); overflow:hidden; } .dbar i { display:block; height:100%; background:var(--link); border-radius:99px; }
+.dkpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; } .dkpis div { padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:color-mix(in srgb,var(--bg) 45%,var(--card)); min-width:0; }
+.dkpis span { display:block; color:var(--muted); font-size:12px; font-weight:600; } .dkpis b { font-size:18px; letter-spacing:-.025em; font-variant-numeric:tabular-nums; } .dkpis small { display:block; color:var(--muted); font-size:12px; }
+.dctl { display:flex; flex-wrap:wrap; gap:8px; align-items:center; } .dctl .cost-seg { flex-wrap:nowrap; } .dctl input[type=search] { flex:1 1 150px; min-height:38px; padding:4px 12px; } .dctl select { min-height:38px; padding:4px 10px; margin-left:auto; }
+.dlist { display:flex; flex-direction:column; gap:6px; }
+.drow { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:4px 12px; width:100%; min-height:52px; padding:7px 12px; text-align:left; font-weight:500; }
+.drow img { width:34px; aspect-ratio:5/7; object-fit:cover; border-radius:3px; background:var(--com-bg); } .drow.miss img { filter:grayscale(1); opacity:.65; }
+.drow .dn { grid-column:2; min-width:0; } .drow .dn b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .drow .dn small, .drow .dv small { color:var(--muted); font-size:12.5px; } .drow .dn small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.drow .dv { grid-column:3; text-align:right; font-variant-numeric:tabular-nums; } .drow .dv b, .drow .dv small { display:block; white-space:nowrap; } .drow .dbar { grid-column:2/4; height:5px; }
+.drow .dv small.dgot, .drow .dv small.up { color:var(--up); font-weight:700; } .drow .dv small.down { color:var(--down); font-weight:700; }
+@media (max-width:599px) { dialog#ddlg .addbox { padding:14px; } .dkpis { grid-template-columns:1fr 1fr; } .dctl .cost-seg { width:100%; } .dctl select { margin-left:0; flex:1 1 130px; } }
 </style>
 </head>
 <body>
@@ -644,6 +669,7 @@
 <dialog id="sdlg" class="bigdlg" aria-label="Condition pricing"><div class="addbox" id="sbody"></div></dialog>
 <dialog id="bdlg" class="bigdlg" aria-label="Backfill price history"><div class="addbox" id="bbody"></div></dialog>
 <dialog id="sldg" class="bigdlg" aria-label="Add from my Portfolio"><div class="addbox" id="slbody"></div></dialog>
+<dialog id="ddlg" class="bigdlg" aria-label="Breakdown"><div class="addbox" id="dbody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <dialog id="adddlg" aria-label="Add a set">
   <div class="addbox">
@@ -1168,7 +1194,7 @@ function stats() {
   const s = cur();
   const got = s.cards.filter(c => have[c.id]).length;
   const pct = s.cards.length ? Math.round(got / s.cards.length * 100) : 0;
-  $("summary").innerHTML = `<b>${got}</b> / ${s.cards.length} cards`;
+  $("summary").innerHTML = `<button type="button" data-d="set|*" title="See what makes this up"><b>${got}</b> / ${s.cards.length} cards</button>`;
   $("pct").textContent = pct + "%";
   $("bar").style.width = pct + "%";
   $("barwrap").setAttribute("aria-valuenow", pct);
@@ -1177,18 +1203,18 @@ function stats() {
     const all = s.cards.filter(c => c.r === r);
     if (!all.length) continue;
     const g = all.filter(c => have[c.id]).length;
-    html += `<div class="stat r-${r}"><b>${g} / ${all.length}</b><span>${LABEL[r]}</span></div>`;
+    html += `<button type="button" class="stat r-${r}" data-d="set|${r}"><b>${g} / ${all.length}</b><span>${LABEL[r]}</span></button>`;
   }
   if (s.errors.length) {
     const eg = s.errors.filter(c => have[c.id]).length;
-    html += `<div class="stat r-E"><b>${eg} / ${s.errors.length}</b><span>Errors &amp; variants</span></div>`;
+    html += `<button type="button" class="stat r-E" data-d="set|E"><b>${eg} / ${s.errors.length}</b><span>Errors &amp; variants</span></button>`;
   }
   const fe = s.cards.filter(c => first[c.id]).length;
-  html += `<div class="stat r-F"><b>${fe}</b><span>1st Edition owned</span></div>`;
+  html += `<button type="button" class="stat r-F" data-d="set|F"><b>${fe}</b><span>1st Edition owned</span></button>`;
   const wl = [...s.cards, ...s.errors].filter(c => wish[c.id]);
   const total = wl.reduce((a, c) => a + (bestPrice(c) || 0), 0);
   const pr = prices();
-  html += `<div class="stat r-W"><b>${wl.length} cards${pr ? " · " + money(total) : ""}</b><span>Wishlist${pr ? " (est. market total)" : ""}</span></div>`;
+  html += `<button type="button" class="stat r-W" data-d="set|W"><b>${wl.length} card${wl.length === 1 ? "" : "s"}${pr ? " · " + money(total) : ""}</b><span>Wishlist${pr ? " (est. market total)" : ""}</span></button>`;
   $("stats").innerHTML = html;
 }
 
@@ -1196,7 +1222,8 @@ function stats() {
 
 // ---------- Card dialog ----------
 const dlg = $("zoom");
-const findCard = id => [...cur().cards, ...cur().errors].find(x => x.id === id);
+const anyCard = id => { for (const s of Object.values(SETS)) { const c = s.cards.find(x => x.id === id) || s.errors.find(x => x.id === id); if (c) return c; } };
+const findCard = id => [...cur().cards, ...cur().errors].find(x => x.id === id) || anyCard(id);
 function renderInfo(c) {
   const pr = pricesAll[c.set], e = pr && pr.cards[c.num];
   let rows = "";
@@ -1932,17 +1959,17 @@ function drawPortfolio() {
     <div class="hero-chg ${dir(delta)}">${hasHist ? `${arrow(delta)} ${signed(delta)} <span>(${pctStr(pct)})</span> <small>${range === "ALL" ? "since tracking began" : "past " + range.toLowerCase().replace("d", " days").replace("1y", "year").replace("1 days", "day")}</small>` : `<small>Tracking starts now — the change appears after the next price update</small>`}</div>
     <div class="ranges" role="group" aria-label="Chart range">${Object.keys(RANGES).map(r => `<button type="button" class="${r === range ? "on" : ""}" data-r="${r}">${r}</button>`).join("")}</div>
     <div id="pchart" class="chartbox"></div>
-    ${unpriced ? `<div class="muted" style="margin-top:6px">${unpriced} card${unpriced > 1 ? "s have" : " has"} no market price yet (set a price manually on the card).</div>` : ""}
+    ${unpriced ? `<div class="muted" style="margin-top:6px">${unpriced} card${unpriced > 1 ? "s have" : " has"} no market price yet (set a price manually on the card). <button type="button" class="linkish" data-d="holds|none">See which</button></div>` : ""}
   </section>
   <section class="stats pstats">
-    <div class="stat"><b>${qty}</b><span>${holds.length} unique · cards</span></div>
-    <div class="stat"><b>${withCost.length ? money(cost) : "–"}</b><span>Total paid${withCost.length < holds.length && withCost.length ? ` (${withCost.length} of ${holds.length} logged)` : ""}</span></div>
-    <div class="stat r-${pl >= 0 ? "U" : "E"}"><b class="${plCards.length ? dir(pl) : ""}">${plCards.length ? signed(pl) : "–"}</b><span>Profit / loss${plCards.length && plCost > 0 ? " · " + pctStr(pl / plCost * 100) : ""}${plCards.length < withCost.length ? " (priced cards only)" : ""}</span></div>
-    <div class="stat"><b class="up">${best ? signed(best.c.d) : "–"}</b><span>Top gainer${best ? " · " + esc(cname(best.h)) : ""}</span></div>
-    <div class="stat"><b class="down">${worst && worst.c.d < 0 ? signed(worst.c.d) : "–"}</b><span>Top loser${worst && worst.c.d < 0 ? " · " + esc(cname(worst.h)) : ""}</span></div>
+    <button type="button" data-d="holds|set" class="stat"><b>${qty}</b><span>${holds.length} unique · cards</span></button>
+    <button type="button" data-d="holds|paid" class="stat"><b>${withCost.length ? money(cost) : "–"}</b><span>Total paid${withCost.length < holds.length && withCost.length ? ` (${withCost.length} of ${holds.length} logged)` : ""}</span></button>
+    <button type="button" data-d="holds|pl" class="stat r-${pl >= 0 ? "U" : "E"}"><b class="${plCards.length ? dir(pl) : ""}">${plCards.length ? signed(pl) : "–"}</b><span>Profit / loss${plCards.length && plCost > 0 ? " · " + pctStr(pl / plCost * 100) : ""}${plCards.length < withCost.length ? " (priced cards only)" : ""}</span></button>
+    <button type="button" data-d="holds|up" class="stat"><b class="up">${best ? signed(best.c.d) : "–"}</b><span>Top gainer${best ? " · " + esc(cname(best.h)) : ""}</span></button>
+    <button type="button" data-d="holds|down" class="stat"><b class="down">${worst && worst.c.d < 0 ? signed(worst.c.d) : "–"}</b><span>Top loser${worst && worst.c.d < 0 ? " · " + esc(cname(worst.h)) : ""}</span></button>
   </section>
-  ${now > 0 ? `<section class="alloc"><div class="allocbar">${Object.entries(setVals).sort((a, b) => b[1] - a[1]).map(([s, v], i) => `<i style="flex:${v};background:var(--a${i % 6})" title="${esc(SETS[s] ? SETS[s].name : s)} ${money(v)}"></i>`).join("")}</div>
-    <div class="alloclegend">${Object.entries(setVals).sort((a, b) => b[1] - a[1]).map(([s, v], i) => `<span><i style="background:var(--a${i % 6})"></i>${esc(SETS[s] ? SETS[s].name : s)} <b>${money(v)}</b></span>`).join("")}</div></section>` : ""}
+  ${now > 0 ? `<section class="alloc"><div class="allocbar">${Object.entries(setVals).sort((a, b) => b[1] - a[1]).map(([s, v], i) => `<i data-d="hset|${s}" style="flex:${v};background:var(--a${i % 6})" title="${esc(SETS[s] ? SETS[s].name : s)} ${money(v)}"></i>`).join("")}</div>
+    <div class="alloclegend">${Object.entries(setVals).sort((a, b) => b[1] - a[1]).map(([s, v], i) => `<button type="button" data-d="hset|${s}"><i style="background:var(--a${i % 6})"></i>${esc(SETS[s] ? SETS[s].name : s)} <b>${money(v)}</b></button>`).join("")}</div></section>` : ""}
   <div class="controls pcontrols">
     <input type="search" id="pq" placeholder="Search your cards…" value="${esc(pq)}">
     <select id="pset"><option value="">All sets</option>${[...new Set(holds.map(h => h.set))].map(s => `<option value="${s}"${s === pset ? " selected" : ""}>${esc(SETS[s] ? SETS[s].name : s)}</option>`).join("")}</select>
@@ -2706,9 +2733,9 @@ function condPrices(c, firstEd) {   // [Near Mint … Damaged] prices for a card
   const real = !!(f && f.cond && f.market > 0 && COND_LIST.every(k => f.cond[k] != null));
   return { real, v: COND_LIST.map(k => k === "Near Mint" ? nm : f && f.cond && f.cond[k] != null && f.market > 0 ? nm * f.cond[k] / f.market : nm * (settings.condF[k] ?? 1)) };
 }
-function costTotals(ids, what) {
+function costTotals(ids, what, each) {
   const r = { sum: COND_LIST.map(() => 0), n: 0, real: 0, none: 0 };
-  const add = (c, firstEd) => { const p = condPrices(c, firstEd); if (!p) { r.none++; return; } r.n++; if (p.real) r.real++; p.v.forEach((v, i) => r.sum[i] += v); };
+  const add = (c, firstEd) => { const p = condPrices(c, firstEd); if (each) each(c, firstEd, p); if (!p) { r.none++; return; } r.n++; if (p.real) r.real++; p.v.forEach((v, i) => r.sum[i] += v); };
   for (const id of ids) for (const c of SETS[id].cards) {
     if (what === "all") add(c, false);
     else if (what === "need") { if (!have[c.id] && !first[c.id]) add(c, false); }
@@ -2725,7 +2752,7 @@ function renderCost() {
   el.innerHTML = `<h3>Collection cost by condition</h3><div class="pc-body">
     <div class="cost-bar"><div class="cost-seg" role="group" aria-label="Which cards to add up">${Object.entries(COST_WHAT).map(([k, v]) => `<button type="button" data-cw="${k}" class="${k === costPick.what ? "on" : ""}" aria-pressed="${k === costPick.what}">${k === "all" && costPick.set === "all" ? "Full sets" : v}</button>`).join("")}</div>
       <select id="hm-costset" aria-label="Set"><option value="all">${costPick.what === "have" ? "All my sets" : "All open sets"}</option>${ids.map(id => `<option value="${id}"${id === costPick.set ? " selected" : ""}>${esc(SETS[id].name)}</option>`).join("")}</select></div>
-    ${!count ? `<div class="muted">${empty}</div>` : `<div class="cost-boxes">${COND_LIST.map((k, i) => `<div class="cost-box"><span>${k}</span><b>${r.n ? money(r.sum[i]) : "–"}</b></div>`).join("")}</div>
+    ${!count ? `<div class="muted">${empty}</div>` : `<div class="cost-boxes">${COND_LIST.map((k, i) => `<button type="button" class="cost-box" data-d="cost|${i}" title="See the cards behind this total"><span>${k}</span><b>${r.n ? money(r.sum[i]) : "–"}</b></button>`).join("")}</div>
     <div class="muted">One copy of each of ${cards(count)}${r.none ? `; ${r.none} without a price ${r.none === 1 ? "is" : "are"} left out` : ""}. ${!r.n ? "" : !est ? "Every condition uses real JustTCG prices." : `Near Mint uses market prices. The other conditions are ${r.real ? `real JustTCG prices for ${cards(r.real)} and estimates for ${est}` : "estimates"}, based on the percentages in ⚙.`}</div>`}</div>`;
   const save = () => { store("pokemon-cost-view", costPick); renderCost(); };
   el.querySelectorAll("[data-cw]").forEach(b => b.onclick = () => { costPick.what = b.dataset.cw; save(); el.querySelector(`[data-cw="${costPick.what}"]`).focus(); });
@@ -2753,10 +2780,10 @@ function drawHome() {
     : "Check a card off in Sets and it lands in your Portfolio. I’ll keep count of how much of each set you’ve collected.";
   root.innerHTML = `
   <div class="kpis">
-    <div class="kpi" style="--c:var(--k1)"><span>Cards collected</span><b>${st.owned.toLocaleString()}</b><small>${qty.toLocaleString()} counting copies</small></div>
-    <div class="kpi" style="--c:var(--k3)"><span>Sets with cards</span><b>${setsWithCards}</b><small>${st.tracked} open as tabs</small></div>
-    <div class="kpi" style="--c:var(--k4)"><span>Portfolio value</span><b>${money(now)}</b><small>${qty} card${qty === 1 ? "" : "s"}</small></div>
-    <div class="kpi" style="--c:var(--k2)"><span>On your wishlists</span><b>${Object.keys(wish).length}</b><small>${wishLists.length} list${wishLists.length === 1 ? "" : "s"}</small></div>
+    <button type="button" class="kpi" data-d="home|cards" style="--c:var(--k1)"><span>Cards collected</span><b>${st.owned.toLocaleString()}</b><small>${qty.toLocaleString()} counting copies</small></button>
+    <button type="button" class="kpi" data-d="home|sets" style="--c:var(--k3)"><span>Sets with cards</span><b>${setsWithCards}</b><small>${st.tracked} open as tabs</small></button>
+    <button type="button" class="kpi" data-d="holds|set" style="--c:var(--k4)"><span>Portfolio value</span><b>${money(now)}</b><small>${qty} card${qty === 1 ? "" : "s"}</small></button>
+    <button type="button" class="kpi" data-d="home|wish" style="--c:var(--k2)"><span>On your wishlists</span><b>${Object.keys(wish).length}</b><small>${wishLists.length} list${wishLists.length === 1 ? "" : "s"}</small></button>
   </div>
   <div class="ovgrid">
   <div class="ovmain">
@@ -2804,6 +2831,166 @@ function drawHome() {
   $("hm-sell").onclick = () => showView("sell");
   $("hm-upd").onclick = updateAllPrices;
 }
+// ====================================================================
+// Breakdown window: click a number to see what makes it up, then keep drilling (set > rarity > card)
+// ====================================================================
+const ddlg = $("ddlg"), DROWS = 80;
+let drill = [], drillView = "";   // one entry per level; the last one is on screen
+const drillPush = (make, start = {}) => { drill.push({ make, f: "", s: "", q: "", n: DROWS, ...start }); drawDrill(true); };
+function openDrill(make, start) { drill = []; drillView = view; drillPush(make, start); if (!ddlg.open) ddlg.showModal(); ddlg.querySelector(".addbox").scrollTop = 0; }
+function drawDrill(top) {
+  const st = drill[drill.length - 1]; if (!st) return;
+  const d = drawing(() => st.make(st)), body = $("dbody"), y = body.scrollTop;
+  if (d.tabs && !d.tabs.some(x => x[0] === st.f)) st.f = d.tabs[0][0];
+  if (d.sorts && !d.sorts.some(x => x[0] === st.s)) st.s = d.sorts[0][0];
+  const seg = (list, on, attr, label) => `<div class="cost-seg" role="group" aria-label="${label}">${list.map(([k, l]) => `<button type="button" ${attr}="${k}" class="${k === on ? "on" : ""}" aria-pressed="${k === on}">${l}</button>`).join("")}</div>`;
+  const count = k => d.rows.filter(r => !k || r.f.includes(k)).length;
+  body.innerHTML = `<div class="dhead">${drill.length > 1 ? '<button type="button" id="dback" aria-label="Back">‹ Back</button>' : ""}<div><h3>${esc(d.title)}</h3>${d.sub ? `<small>${esc(d.sub)}</small>` : ""}</div><button type="button" id="dclose" aria-label="Close">✕</button></div>
+    ${d.bar != null ? `<div class="dbar" role="img" aria-label="${Math.round(d.bar * 100)}% collected"><i style="width:${d.bar * 100}%"></i></div>` : ""}
+    <div class="dkpis">${d.kpis.map(([l, v, s]) => `<div><span>${l}</span><b>${v}</b>${s ? `<small>${s}</small>` : ""}</div>`).join("")}</div>
+    ${d.by ? seg(d.by, st.by, "data-by", "Group by") : ""}
+    <div class="dctl">${d.tabs ? seg(d.tabs.map(([k, l]) => [k, `${l} ${count(k)}`]), st.f, "data-f", "Show") : ""}
+      ${d.rows.length > 12 ? `<input type="search" id="dq" placeholder="Search this list…" aria-label="Search this list" value="${esc(st.q)}">` : ""}
+      ${d.sorts && d.rows.length > 1 ? `<select id="ds" aria-label="Sort">${d.sorts.map(([k, l]) => `<option value="${k}"${k === st.s ? " selected" : ""}>Sort: ${l}</option>`).join("")}</select>` : ""}</div>
+    <div class="dlist" id="dlist"></div>
+    ${d.note ? `<div class="muted">${d.note}</div>` : ""}
+    ${d.action ? `<button type="button" id="dact">${d.action[0]}</button>` : ""}`;
+  const rows = () => {
+    const q = st.q.trim().toLowerCase(), sort = d.sorts && d.sorts.find(x => x[0] === st.s);
+    let list = d.rows.filter(r => (!st.f || r.f.includes(st.f)) && (!q || (r.name + " " + r.sub).toLowerCase().includes(q)));
+    if (sort && sort[2]) list = list.slice().sort(sort[2]);
+    $("dlist").innerHTML = list.slice(0, st.n).map((r, i) => `<button type="button" class="drow${r.miss ? " miss" : ""}" data-i="${i}">${r.img ? `<img src="${esc(r.img)}" alt="" loading="lazy" decoding="async">` : ""}<span class="dn"><b>${esc(r.name)}</b><small>${r.tag || ""}${esc(r.sub)}</small></span><span class="dv"><b>${r.val}</b>${r.small ? `<small class="${r.cls || ""}">${r.small}</small>` : ""}</span>${r.bar != null ? `<span class="dbar"><i style="width:${r.bar * 100}%"></i></span>` : ""}</button>`).join("")
+      + (list.length > st.n ? `<button type="button" id="dmore">Show ${Math.min(DROWS, list.length - st.n)} more of ${list.length - st.n}</button>` : "") || `<div class="muted">${q ? "Nothing matches that search." : d.empty || "Nothing here."}</div>`;
+    $("dlist").querySelectorAll(".drow").forEach(b => { b.onclick = () => list[+b.dataset.i].open(); const im = b.querySelector("img"); if (im) im.onerror = () => { im.style.visibility = "hidden"; }; });
+    if ($("dmore")) $("dmore").onclick = () => { const at = st.n; st.n += DROWS; rows(); $("dlist").children[at].focus({ preventScroll: true }); };
+  };
+  rows();
+  body.scrollTop = top ? 0 : y;
+  $("dclose").onclick = () => ddlg.close();
+  if ($("dback")) $("dback").onclick = () => { drill.pop(); drawDrill(true); };
+  if ($("dq")) $("dq").oninput = e => { st.q = e.target.value; st.n = DROWS; rows(); };
+  if ($("ds")) $("ds").onchange = e => { st.s = e.target.value; rows(); };
+  body.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { st.f = b.dataset.f; st.n = DROWS; drawDrill(); body.querySelector(`[data-f="${st.f}"]`).focus({ preventScroll: true }); });
+  body.querySelectorAll("[data-by]").forEach(b => b.onclick = () => { st.by = b.dataset.by; st.s = ""; st.q = ""; drawDrill(); body.querySelector(`[data-by="${st.by}"]`).focus({ preventScroll: true }); });
+  if ($("dact")) $("dact").onclick = () => { ddlg.close(); d.action[1](st); };
+}
+ddlg.addEventListener("click", e => { if (e.target === ddlg) ddlg.close(); });
+ddlg.addEventListener("close", () => { drill = []; });
+// a card opened from here may have changed: refresh the numbers behind it, or step aside if you were sent to another page
+for (const x of [dlg, hdlg]) x.addEventListener("close", () => { if (!ddlg.open) return; if (view !== drillView) ddlg.close(); else { drawDrill(); if (view === "home") renderHome(); } });
+
+const plural = (n, w = "card") => `${n.toLocaleString()} ${w}${n === 1 ? "" : "s"}`;
+const sumOf = (list, fn) => list.reduce((a, x) => a + (fn(x) || 0), 0);
+const byName = (a, b) => a.name.localeCompare(b.name), noPrice = n => n ? `${n.toLocaleString()} without a price` : "";
+const CARD_SORTS = [["num", "Card number", null], ["price", "Price", (a, b) => (b.v ?? -1) - (a.v ?? -1)], ["name", "A–Z", byName]];
+function cardRow(c, o = {}) {
+  const v = o.v !== undefined ? o.v : bestPrice(c), got = !!have[c.id];
+  return { img: imgUrl(c), name: cname(c), sub: `${o.set ? SETS[c.set].name + " · " : ""}#${c.num} · ${c.note || rlabel(c)}`, v, val: v == null ? "No price" : money(v), miss: !got && !first[c.id],
+    small: o.small !== undefined ? o.small : got ? "Have it" : first[c.id] ? "1st Edition only" : "Missing", cls: o.small === undefined && got ? "dgot" : "", f: o.f || [got ? "have" : "miss"], open: () => zoom(c) };
+}
+// ---- one set, or one rarity of it ----
+const setPart = (s, k) => k === "E" ? s.errors : k === "F" ? s.cards.filter(c => first[c.id]) : k === "W" ? [...s.cards, ...s.errors].filter(c => wish[c.id]) : k === "*" ? s.cards : s.cards.filter(c => c.r === k);
+const PART = { ...LABEL, E: "Errors & variants", F: "1st Edition owned", W: "Wishlist" };
+function haveKpis(list) {
+  const got = list.filter(c => have[c.id]), need = list.filter(c => !have[c.id] && !first[c.id]);
+  return [["You have", plural(got.length), `worth ${money(sumOf(got, bestPrice))}`], ["Missing", plural(list.length - got.length), list.length - got.length > need.length ? `${list.length - got.length - need.length} owned as 1st Edition` : ""],
+    ["Cost to finish", money(sumOf(need, bestPrice)), noPrice(need.filter(c => bestPrice(c) == null).length)], ["All of them", money(sumOf(list, bestPrice)), noPrice(list.filter(c => bestPrice(c) == null).length)]];
+}
+function showOnPage(id, k, f) {   // the same cards, on the Sets page
+  if (view !== "sets" || current !== id) openSet(id);
+  $("rar").value = LABEL[k] ? k : ""; $("stat").value = k === "F" ? "first" : k === "W" ? "wish" : f === "have" ? "have" : f === "miss" ? "missing" : "";
+  render(); $(k === "E" ? "errhead" : "setname").scrollIntoView({ block: "center" });
+}
+const partDrill = (id, k) => () => {
+  const s = SETS[id], list = setPart(s, k), got = list.filter(c => have[c.id]).length, act = ["Show these on the Sets page", st => showOnPage(id, k, st.f)];
+  if (k === "F") {
+    const v = c => { const p = condPrices(c, true); return p ? p.v[0] : null; };
+    return { title: PART.F, sub: s.name, kpis: [["You have", plural(list.length)], ["Worth", money(sumOf(list, v)), noPrice(list.filter(c => v(c) == null).length)]], rows: list.map(c => cardRow(c, { v: v(c), small: "1st Edition" })), sorts: CARD_SORTS, empty: "No 1st Edition cards marked in this set. Press 1st on a card to mark one.", action: list.length ? act : null };
+  }
+  if (k === "W") return { title: "On your wishlists", sub: s.name, kpis: [["Cards", list.length], ["Market total", money(sumOf(list, bestPrice)), noPrice(list.filter(c => bestPrice(c) == null).length)]], rows: list.map(c => cardRow(c)), sorts: CARD_SORTS, empty: "Nothing from this set is on a wishlist. Press the star on a card to add it.", action: list.length ? act : null };
+  return { title: k === "*" ? "All cards" : PART[k], sub: `${s.name} · ${got} of ${list.length}`, bar: list.length ? got / list.length : 0, kpis: haveKpis(list), rows: list.map(c => cardRow(c)), tabs: [["", "All"], ["have", "Have"], ["miss", "Missing"]], sorts: CARD_SORTS, action: act,
+    empty: "No cards here.", note: "Prices are for one Near Mint copy." };
+};
+const setDrill = id => () => {
+  const s = SETS[id], got = s.cards.filter(c => have[c.id]).length;
+  const row = k => {
+    const list = setPart(s, k), g = list.filter(c => have[c.id]).length, plain = k === "F" || k === "W";
+    return { name: k === "*" ? "All cards" : PART[k], sub: plain ? "" : `${money(sumOf(list.filter(c => have[c.id]), bestPrice))} owned · ${money(sumOf(list.filter(c => !have[c.id] && !first[c.id]), bestPrice))} to finish`, val: plain ? String(list.length) : `${g} / ${list.length}`, bar: plain ? null : list.length ? g / list.length : 0, f: [], open: () => drillPush(partDrill(id, k)) };
+  };
+  return { title: s.name, sub: `${got} of ${plural(s.cards.length)} · ${s.cards.length ? Math.round(got / s.cards.length * 100) : 0}%`, bar: s.cards.length ? got / s.cards.length : 0, kpis: haveKpis(s.cards),
+    rows: ["*", ...CODES.filter(r => s.cards.some(c => c.r === r)), ...(s.errors.length ? ["E"] : []), "F", "W"].map(row), action: view === "sets" && current === id ? null : ["Open this set", () => openSet(id)] };
+};
+// ---- every set ----
+const setsDrill = () => {
+  const rows = mySets().map(id => {
+    const s = SETS[id], got = s.cards.filter(c => have[c.id]), v = sumOf(got, bestPrice), pct = s.cards.length ? got.length / s.cards.length : 0;
+    return { name: s.name, sub: `${money(v)} owned${id.startsWith("other-") ? "" : ` · ${Math.round(pct * 100)}% complete`}`, val: `${got.length} / ${s.cards.length}`, bar: pct, got: got.length, v, pct: id.startsWith("other-") ? -1 : pct, f: [tabs.includes(id) ? "open" : "closed"], open: () => drillPush(setDrill(id)) };
+  });
+  const top = rows.filter(r => r.got && r.pct >= 0 && r.pct < 1).sort((a, b) => b.pct - a.pct)[0];   // "Other" groups only list cards you own, so they are never "finished"
+  return { title: "Your sets", sub: "One of each card, Near Mint prices", kpis: [["Different cards", sumOf(rows, r => r.got).toLocaleString()], ["Sets with cards", rows.filter(r => r.got).length], ["Finished", rows.filter(r => r.pct === 1).length], ["Closest to done", top ? Math.round(top.pct * 100) + "%" : "–", top ? esc(top.name) : ""]],
+    rows, tabs: [["", "All"], ["open", "Open as tabs"], ["closed", "Not open"]], sorts: [["cards", "Most cards", (a, b) => b.got - a.got], ["pct", "Most complete", (a, b) => b.pct - a.pct], ["value", "Value", (a, b) => b.v - a.v], ["name", "A–Z", byName]] };
+};
+// ---- wishlists ----
+const listDrill = id => () => {
+  const list = Object.keys(wish).filter(c => !id || wish[c].includes(id)).map(anyCard).filter(Boolean), none = list.filter(c => bestPrice(c) == null).length;
+  return { title: id ? wishList(id).name : "Every wishlist", sub: "Wishlist", kpis: [["Cards", list.length], ["Market total", money(sumOf(list, bestPrice)), noPrice(none)]], rows: list.map(c => cardRow(c, { set: true })), sorts: [CARD_SORTS[1], CARD_SORTS[2]], empty: "Nothing on this list yet.",
+    action: ["Open Wishlist", () => { if (id) { wishActive = wishPick = id; store("pokemon-wish-active", id); } showView("wish"); }] };
+};
+const wishDrill = () => {
+  const row = (id, name) => { const l = Object.keys(wish).filter(c => !id || wish[c].includes(id)).map(anyCard).filter(Boolean); return { name, sub: plural(l.length), val: money(sumOf(l, bestPrice)), f: [], open: () => drillPush(listDrill(id)) }; };
+  return { title: "Your wishlists", kpis: [["Different cards", Object.keys(wish).length], ["Lists", wishLists.length]], rows: [...wishLists.map(l => row(l.id, l.name)), row("", "Every wishlist")], note: "A card on two lists counts once in the total for every wishlist." };
+};
+// ---- cost by condition ----
+const costDrill = i => () => {
+  const ids = costPick.set === "all" ? (costPick.what === "have" ? mySets() : tabs.filter(id => SETS[id])) : [costPick.set], got = [];
+  costTotals(ids, costPick.what, (c, firstEd, p) => got.push([c, firstEd, p]));
+  const rows = got.map(([c, firstEd, p]) => cardRow(c, { set: ids.length > 1, v: p ? p.v[i] : null, small: (firstEd ? "1st Edition · " : "") + (!p ? "No price" : i === 0 ? "Market" : p.real ? "Real price" : "Estimate"), f: [!p ? "none" : i === 0 || p.real ? "real" : "est"] }));
+  return { title: COND_LIST[i], sub: `${costPick.what === "all" && costPick.set === "all" ? "Full sets" : COST_WHAT[costPick.what]} · ${costPick.set === "all" ? "all sets" : SETS[costPick.set].name}`, kpis: [["Total", money(sumOf(rows, r => r.v))], ["Cards", rows.length, noPrice(rows.filter(r => r.v == null).length)], ["Average", rows.some(r => r.v != null) ? money(sumOf(rows, r => r.v) / rows.filter(r => r.v != null).length) : "–"]],
+    rows, tabs: [["", "All"], ["real", i ? "Real" : "Priced"], ...(i ? [["est", "Estimated"]] : []), ["none", "No price"]], sorts: [CARD_SORTS[1], CARD_SORTS[2]] };
+};
+// ---- Portfolio ----
+const heldValue = h => (unit(h) || 0) * h.qty, heldPl = h => h.cost != null && unit(h) != null ? (unit(h) - h.cost) * h.qty : null;
+function heldRow(h, o = {}) {
+  const u = unit(h);
+  return { img: holdingThumb(h), name: cname(h) + (h.qty > 1 ? ` ×${h.qty}` : ""), sub: `${h.setName || (SETS[h.set] ? SETS[h.set].name : h.set)} · #${h.num} · ${COND_SHORT[h.cond]} · ${finishLabel(h.set, h.printing)}`, v: u == null ? null : u * h.qty, val: u == null ? "No price" : money(u * h.qty), small: h.qty > 1 && u != null ? money(u) + " each" : "", f: [u == null ? "none" : "priced"], open: () => openHolding(h.id), ...o };
+}
+const HELD_SORTS = [["value", "Value", (a, b) => (b.v ?? -1) - (a.v ?? -1)], ["name", "A–Z", byName]];
+const heldKpis = l => [["Value", money(sumOf(l, heldValue))], ["Cards", sumOf(l, h => h.qty).toLocaleString(), `${plural(l.length, "entr").replace(/entrs$/, "entries").replace(/entr$/, "entry")}`], ["No price", sumOf(l.filter(h => unit(h) == null), h => h.qty).toLocaleString()]];
+const heldDrill = (title, sub, pick, start) => () => { const l = holds.filter(pick); return { title, sub, kpis: heldKpis(l), rows: l.map(h => heldRow(h)), tabs: [["", "All"], ["priced", "Priced"], ["none", "No price"]], sorts: HELD_SORTS }; };
+const HELD_BY = { set: ["Set", h => h.set, k => SETS[k] ? SETS[k].name : k], cond: ["Condition", h => h.cond, k => k], print: ["Printing", h => finishLabel(h.set, h.printing), k => k], from: ["Collectr portfolio", h => { const m = /^Collectr: (.+)$/.exec(h.note || ""); return m ? m[1].replace(/, /g, " + ") : "Added here"; }, k => k] };
+const holdsDrill = st => {
+  const from = holds.some(h => h.src); if (!HELD_BY[st.by] || (st.by === "from" && !from)) st.by = "set";
+  const [, key, name] = HELD_BY[st.by], all = sumOf(holds, heldValue), groups = new Map();
+  for (const h of holds) { const k = key(h); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(h); }
+  const rows = [...groups].map(([k, l]) => { const v = sumOf(l, heldValue), n = sumOf(l, h => h.qty); return { name: name(k), sub: `${plural(n)} · ${all ? (v / all * 100).toFixed(1) : 0}% of value`, v, n, val: money(v), bar: all ? v / all : 0, f: [], open: () => drillPush(heldDrill(name(k), "Portfolio", h => key(h) === k)) }; });
+  return { title: "Portfolio value", sub: "What makes it up", kpis: heldKpis(holds), by: Object.entries(HELD_BY).filter(([k]) => k !== "from" || from).map(([k, v]) => [k, v[0]]), rows, sorts: [["value", "Value", (a, b) => b.v - a.v], ["cards", "Most cards", (a, b) => b.n - a.n], ["name", "A–Z", byName]], empty: "Your Portfolio is empty.", action: view === "portfolio" ? null : ["Open Portfolio", () => showView("portfolio")] };
+};
+const paidDrill = () => {
+  const paid = holds.filter(h => h.cost != null);
+  return { title: "Total paid", sub: "Portfolio", kpis: [["Paid", money(sumOf(paid, h => h.cost * h.qty))], ["Price logged", plural(paid.length, "entr").replace(/entrs$/, "entries").replace(/entr$/, "entry"), `of ${holds.length.toLocaleString()}`]], rows: holds.map(h => heldRow(h, { v: h.cost == null ? null : h.cost * h.qty, val: h.cost == null ? "Not logged" : money(h.cost * h.qty), small: unit(h) == null ? "No price" : "Now " + money(heldValue(h)), f: [h.cost == null ? "no" : "yes"] })), tabs: [["yes", "Logged"], ["no", "Not logged"]], sorts: [["paid", "Paid", (a, b) => (b.v ?? -1) - (a.v ?? -1)], HELD_SORTS[1]], empty: "No purchase prices logged yet. Open a card and fill in Paid each.", note: "Click a card to add or change what you paid." };
+};
+const plDrill = () => {
+  const l = holds.filter(h => heldPl(h) != null), cost = sumOf(l, h => h.cost * h.qty), pl = sumOf(l, heldPl);
+  return { title: "Profit / loss", sub: "Cards with a price paid and a market price", kpis: [["Total", l.length ? signed(pl) : "–", cost > 0 ? pctStr(pl / cost * 100) : ""], ["Paid", money(cost)], ["Worth now", money(sumOf(l, heldValue))]], rows: l.map(h => { const v = heldPl(h); return heldRow(h, { v, val: signed(v), small: `${money(h.cost)} → ${money(unit(h))} each`, f: [v >= 0 ? "up" : "down"] }); }), tabs: [["", "All"], ["up", "Profit"], ["down", "Loss"]], sorts: [["best", "Best first", (a, b) => b.v - a.v], ["worst", "Worst first", (a, b) => a.v - b.v], HELD_SORTS[1]], empty: "Nothing to compare yet. Open a card and fill in Paid each to see your profit or loss." };
+};
+const moveDrill = () => {
+  const l = holds.map(h => ({ h, c: holdingChange(h) })).filter(x => x.c && Math.abs(x.c.d) > 0.004), up = l.filter(x => x.c.d > 0), down = l.filter(x => x.c.d < 0);
+  return { title: "Price changes", sub: range === "ALL" ? "Since tracking began" : `Past ${range}`, kpis: [["Up", plural(up.length, "card"), signed(sumOf(up, x => x.c.d))], ["Down", plural(down.length, "card"), signed(sumOf(down, x => x.c.d))], ["Net", signed(sumOf(l, x => x.c.d))]], rows: l.map(({ h, c }) => heldRow(h, { v: c.d, p: c.p, val: signed(c.d), small: pctStr(c.p), cls: dir(c.d), f: [c.d > 0 ? "up" : "down"] })), tabs: [["", "All"], ["up", "Gainers"], ["down", "Losers"]], sorts: [["amt", "Biggest change ($)", (a, b) => Math.abs(b.v) - Math.abs(a.v)], ["pct", "Biggest change (%)", (a, b) => Math.abs(b.p) - Math.abs(a.p)], HELD_SORTS[1]], empty: "No price changes in this time range yet.", note: "Uses the time range picked on the Portfolio chart." };
+};
+function drillTo(key) {
+  const [kind, x] = key.split("|");
+  if (kind === "set") return openDrill(x === "*" ? setDrill(current) : partDrill(current, x));
+  if (kind === "cost") return openDrill(costDrill(+x));
+  if (kind === "hset") return openDrill(heldDrill(SETS[x] ? SETS[x].name : x, "Portfolio", h => h.set === x));
+  if (kind === "home") return x === "wish" ? openDrill(wishLists.length === 1 ? listDrill(wishLists[0].id) : wishDrill) : openDrill(setsDrill, { s: x === "sets" ? "pct" : "cards" });
+  if (x === "paid") return openDrill(paidDrill, { f: holds.some(h => h.cost != null) ? "yes" : "no" });
+  if (x === "pl") return openDrill(plDrill);
+  if (x === "up" || x === "down") return openDrill(moveDrill, { f: x });
+  if (x === "none") return openDrill(heldDrill("Cards without a price", "Portfolio", h => unit(h) == null));
+  openDrill(holdsDrill, { by: "set" });
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-d]"); if (b) drillTo(b.dataset.d); });
+
 async function updateAllPrices() {
   const ids = [...new Set([...tabs.filter(id => SETS[id]), ...holds.map(h => h.set)])], b = $("hm-upd");
   if (b) { b.disabled = true; b.querySelector("b").textContent = "Updating…"; }
