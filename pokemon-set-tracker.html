@@ -182,6 +182,7 @@
   #holdings.hlist { display:flex; flex-direction:column; gap:8px; }
   .hrow { display:flex; align-items:center; gap:12px; padding:10px 12px; background:var(--card); border:1px solid var(--line); border-radius:12px; cursor:pointer; transition:border-color .15s; }
   .hrow:hover { border-color:var(--brand-2); }
+.hmore { height:1px; } .hgrid .hmore { grid-column:1/-1; }
   .hthumb { width:50px; aspect-ratio:5/7; object-fit:cover; border-radius:5px; background:var(--com-bg); flex:none; }
   .hmain { flex:1; min-width:0; } .hname { font-weight:700; } .hsub { color:var(--muted); font-size:12.5px; }
   .hchips { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
@@ -679,6 +680,12 @@ const TKEY = "pokemon-tracker-tabs", CKEY = "pokemon-tracker-current", XKEY = "p
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); markDirty(); } catch (e) {} };
 const $ = id => document.getElementById(id);
+const waiting = new Map();   // big data waiting to be saved: key -> how to get it
+let waitTimer = 0;
+function storeSoon(k, get) { waiting.set(k, get); if (!waitTimer) waitTimer = setTimeout(storeNow, 1500); }
+function storeNow() { clearTimeout(waitTimer); waitTimer = 0; const all = [...waiting]; waiting.clear(); for (const [k, get] of all) store(k, get()); }
+addEventListener("pagehide", storeNow);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") storeNow(); });
 const pad = n => String(n).padStart(3, "0");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const SKEY = "pokemon-settings", HKEY = "pokemon-portfolio", HIST = "pokemon-price-history", RKEY = "pokemon-range", PVKEY = "pokemon-portfolio-view", VKEY = "pokemon-view";
@@ -997,7 +1004,8 @@ function listingTarget(setId, num, key) {
   if (special && setId === "base1" && !x) return { pid: s.pid[num], printing: "" };   // no separate product known: don't risk an empty page
   return { pid: special && x ? x : s.pid[num], printing: key ? (TCG_PRINTING[key] || "") : "" };
 }
-const money = v => v == null ? "–" : "$" + v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const moneyFmt = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = v => v == null ? "–" : "$" + moneyFmt.format(v);
 const FINISH = { normal: "Normal", holofoil: "Holofoil", reverseHolofoil: "Reverse holo", unlimitedHolofoil: "Unlimited holo", "1stEditionHolofoil": "1st Ed. holo", "1stEditionNormal": "1st Ed.", unlimited: "Unlimited" };
 function mainMarketOf(pr, num) { const k = mainKeyOf(pr, num); return k ? pr.cards[num].p[k].market : null; }
 function mainKeyOf(pr, num) {   // the printing whose price stands for the card
@@ -1280,7 +1288,7 @@ async function loadGraph(c, lt) {
     if (pr && (card.variants || []).some(v => v.price != null)) {
       const xg = (EXTRA_GROUPS[c.set] || [])[0], special = String(SETS[c.set].pid[c.num]) !== pid;
       jtMerge(pr.cards, { num: c.num, map: special && xg ? xg.map : null }, card, localDay());
-      store(PKEY, pricesAll); recordHistory(c.set); graphNewPrices = true;
+      storeSoon(PKEY, () => pricesAll); recordHistory(c.set); graphNewPrices = true;
     }
   } catch (e) { graphErr.set(pid, e.message); }
   graphBusy.delete(pid);
@@ -1487,7 +1495,12 @@ function statusText(pr, name) {
 let repaintTimer = 0;
 function repaintSoon() {   // many sets can finish at once, so draw the page once for all of them
   if (repaintTimer) return;
-  repaintTimer = setTimeout(() => { repaintTimer = 0; if (view === "portfolio") renderPortfolio(); if (view === "sell") renderSell(); if (view === "home") renderHome(); }, 700);
+  repaintTimer = setTimeout(() => {
+    repaintTimer = 0;
+    const f = document.activeElement, id = f && f.id, sel = id === "pq" ? [f.selectionStart, f.selectionEnd] : null;
+    if (view === "portfolio") renderPortfolio(); if (view === "sell") renderSell(); if (view === "home") renderHome();
+    if (id && !f.isConnected && $(id)) { $(id).focus({ preventScroll: true }); if (sel) $(id).setSelectionRange(...sel); }
+  }, 1200);
 }
 async function updatePrices(auto, id = current) {
   if (inflight.has(id) || (SETS[id] && SETS[id].gem)) return;   // no price feed for the Chinese sets
@@ -1522,7 +1535,7 @@ async function updatePrices(auto, id = current) {
       const changed = Object.keys(cards).some(n => mainMarketOf(old, n) !== mainMarketOf(next, n));
       if (changed) { next.prev = {}; for (const n of Object.keys(old.cards)) { const m = mainMarketOf(old, n); if (m != null) next.prev[n] = m; } }
     }
-    pricesAll[id] = next; store(PKEY, pricesAll);
+    pricesAll[id] = next; storeSoon(PKEY, () => pricesAll);
     fixAutoPrintings(id);
     recordHistory(id);
     if (view === "sets" && id === current) { render(); updateStatusLine(); }
@@ -1776,7 +1789,7 @@ function recordHistory(id) {
     const e = pr.cards[num]; if (!e) continue;
     for (const [k, v] of Object.entries(e.p)) histPush(hkey(id, num, k), v.market, ts);
   }
-  store(HIST, hist);
+  storeSoon(HIST, () => hist);
 }
 
 // ---- valuation ----
@@ -1788,7 +1801,10 @@ function rawMarket(h) {   // same number as Sets and Wishlist show; other printi
 }
 const condF = h => settings.condF[h.cond] ?? 1;
 function condPrice(h) { const c = pricesAll[h.set]?.cards?.[h.num]?.p?.[h.printing]?.cond; return c && c[h.cond] != null ? c[h.cond] : null; }  // a real per-condition price (JustTCG)
-function unit(h) { if (h.manual != null) return h.manual; const cp = condPrice(h); if (cp != null) return cp; const m = rawMarket(h); return m == null ? null : m * condF(h); }
+let drawMemo = null;   // only alive while a page is being drawn
+function drawing(fn) { if (drawMemo) return fn(); drawMemo = new Map(); try { return fn(); } finally { drawMemo = null; } }
+function unit(h) { if (!drawMemo) return unitOf(h); let v = drawMemo.get(h); if (v === undefined) drawMemo.set(h, v = unitOf(h)); return v; }
+function unitOf(h) { if (h.manual != null) return h.manual; const cp = condPrice(h); if (cp != null) return cp; const m = rawMarket(h); return m == null ? null : m * condF(h); }
 function unitAt(h, ts) {
   if (h.manual != null) return h.manual;
   if (ts >= Date.now() - 36e5) return unit(h);   // "now" uses the latest fetched price
@@ -1796,9 +1812,12 @@ function unitAt(h, ts) {
   if (!a || !a.length) return unit(h);
   let v = a[0][1];
   for (const p of a) { if (p[0] <= ts) v = p[1]; else break; }
+  return v * pastScale(h);
+}
+function pastScale(h) {   // turns a saved past market price into this card's value
   const cp = condPrice(h), raw = savedMarket(h);
-  if (cp == null && raw > 0) v *= rawMarket(h) / raw;   // a newer price source is not a gain or loss
-  return v * (cp != null && raw > 0 ? cp / raw : condF(h));   // keep the real condition ratio for the past too
+  if (cp != null && raw > 0) return cp / raw;   // keep the real condition ratio for the past too
+  return (cp == null && raw > 0 ? rawMarket(h) / raw : 1) * condF(h);   // a newer price source is not a gain or loss
 }
 const total = (fn) => holds.reduce((s, h) => { const u = fn(h); return s + (u == null ? 0 : u * h.qty); }, 0);
 let earliestMemo = null;
@@ -1806,9 +1825,20 @@ const earliest = () => { if (earliestMemo != null) return earliestMemo; queueMic
 function rangeStart(r) { const now = Date.now(), e = earliest(); return Math.max(now - RANGES[r], isFinite(e) ? e : now); }
 function portfolioSeries(r) {
   const now = Date.now(), t0 = rangeStart(r);
-  const times = new Set([t0, now]);
-  for (const h of holds) for (const p of hist[hkey(h.set, h.num, h.printing)] || []) if (p[0] > t0 && p[0] < now) times.add(p[0]);
-  return [...times].sort((a, b) => a - b).map(t => [t, total(h => unitAt(h, t))]);
+  const step = Math.max(36e5, (now - t0) / 240), slots = new Map();   // sets update moments apart, so keep one point per slot (the latest)
+  for (const h of holds) for (const p of hist[hkey(h.set, h.num, h.printing)] || []) if (p[0] > t0 && p[0] < now) { const s = Math.floor((p[0] - t0) / step); if (p[0] > (slots.get(s) || 0)) slots.set(s, p[0]); }
+  const times = [...new Set([t0, ...slots.values(), now])].sort((a, b) => a - b), sums = times.map(() => 0);
+  for (const h of holds) {
+    const u = unit(h), a = h.manual == null ? hist[hkey(h.set, h.num, h.printing)] : null;
+    if (!a || !a.length) { if (u != null) for (let i = 0; i < times.length; i++) sums[i] += u * h.qty; continue; }
+    const k = pastScale(h) * h.qty; let j = 0, v = a[0][1];
+    for (let i = 0; i < times.length; i++) {
+      if (times[i] >= now - 36e5) { if (u != null) sums[i] += u * h.qty; continue; }   // "now" uses the latest fetched price
+      while (j < a.length && a[j][0] <= times[i]) v = a[j++][1];
+      sums[i] += v * k;
+    }
+  }
+  return times.map((x, i) => [x, sums[i]]);
 }
 
 // ---- formatting ----
@@ -1870,7 +1900,8 @@ function holdingChange(h) {
   if (now == null || then == null || !(then > 0)) return null;
   return { d: (now - then) * h.qty, p: (now - then) / then * 100 };
 }
-function renderPortfolio() {
+function renderPortfolio() { drawing(drawPortfolio); }
+function drawPortfolio() {
   const root = $("portfolio");
   const now = total(unit);
   const series = portfolioSeries(range);
@@ -1935,14 +1966,18 @@ function renderPortfolio() {
   $("pset-gear").onclick = openSettings;
   if ($("bn-key")) $("bn-key").onclick = openSettings;
   $("padd").onclick = () => openAddCard();
-  renderHoldings();
+  renderHoldings(true);
 }
 
-function renderHoldings() {
+const ROWS = 60;
+let rowsShown = ROWS, rowWatch = null;
+function renderHoldings(keep) { if (!keep) rowsShown = ROWS; drawing(drawHoldings); }   // keep = redraw without losing your place
+function drawHoldings() {
   const el = $("holdings"); if (!el) return;
+  if (rowWatch) { rowWatch.disconnect(); rowWatch = null; }
   const q = pq.trim().toLowerCase();
   let list = holds.filter(h => (!pset || h.set === pset) && (!q || h.name.toLowerCase().includes(q) || h.num.toLowerCase().includes(q) || (h.setName || "").toLowerCase().includes(q)));
-  const val = h => (unit(h) || 0) * h.qty, ch = h => holdingChange(h);
+  const chg = new Map(), val = h => (unit(h) || 0) * h.qty, ch = h => { if (!chg.has(h)) chg.set(h, holdingChange(h)); return chg.get(h); };
   const sorters = {
     value: (a, b) => val(b) - val(a), name: (a, b) => a.name.localeCompare(b.name), new: (a, b) => b.added.localeCompare(a.added),
     chg: (a, b) => (ch(b)?.p ?? -1e9) - (ch(a)?.p ?? -1e9), chgd: (a, b) => (ch(b)?.d ?? -1e9) - (ch(a)?.d ?? -1e9),
@@ -1956,11 +1991,13 @@ function renderHoldings() {
   }
   if (!list.length) { el.innerHTML = '<div class="empty">No cards match.</div>'; return; }
   el.innerHTML = "";
-  for (const h of list) {
-    const u = unit(h), c = holdingChange(h), pl = h.cost != null && u != null ? (u - h.cost) * h.qty : null;
+  let at = 0;
+  const addRows = n => { const box = document.createDocumentFragment(); for (const h of list.slice(at, at + n)) box.appendChild(row1(h)); at = Math.min(list.length, at + n); return box; };
+  const row1 = h => {
+    const u = unit(h), c = ch(h), pl = h.cost != null && u != null ? (u - h.cost) * h.qty : null;
     const row = document.createElement("div");
     row.className = "hrow"; row.tabIndex = 0; row.setAttribute("role", "button"); row.setAttribute("aria-label", `${h.name}, edit`);
-    row.innerHTML = `<img class="hthumb" src="${holdingThumb(h)}" alt="" loading="lazy">
+    row.innerHTML = `<img class="hthumb" src="${holdingThumb(h)}" alt="" loading="lazy" decoding="async">
       <div class="hmain"><div class="hname">${esc(cname(h))}</div><div class="hsub">${esc(h.setName || (SETS[h.set] ? SETS[h.set].name : h.set))} · #${esc(h.num)}</div>
         <div class="hchips"><span class="pill">${esc(finishLabel(h.set, h.printing))}</span><span class="pill">${COND_SHORT[h.cond]}</span>${h.qty > 1 ? `<span class="pill q">×${h.qty}</span>` : ""}${h.manual != null ? '<span class="pill m" title="Manual price">manual</span>' : ""}</div></div>
       <div class="hval"><b>${u == null ? "No price" : money(u * h.qty)}</b>
@@ -1969,8 +2006,18 @@ function renderHoldings() {
     row.querySelector("img").onerror = e => { e.target.style.visibility = "hidden"; };
     const open = () => openHolding(h.id);
     row.onclick = open; row.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
-    el.appendChild(row);
-  }
+    return row;
+  };
+  el.appendChild(addRows(rowsShown));
+  if (at >= list.length) return;
+  const more = document.createElement("div"); more.className = "hmore"; el.appendChild(more);
+  const watch = rowWatch = new IntersectionObserver(es => {
+    if (!es.some(e => e.isIntersecting)) return;
+    more.before(drawing(() => addRows(ROWS * 2))); rowsShown = at;
+    watch.unobserve(more);
+    if (at < list.length) watch.observe(more); else { more.remove(); watch.disconnect(); }
+  }, { rootMargin: "2400px 0px" });
+  watch.observe(more);
 }
 
 // ---- price refresh for everything you hold ----
@@ -2539,7 +2586,7 @@ function openSellFromPortfolio() {
   const have1 = holds.filter(h => !sells.some(s => s.set === h.set && s.num === h.num && s.printing === h.printing && s.cond === h.cond));
   $("slbody").innerHTML = `<div class="addhead"><h3>Add from my Portfolio</h3><button type="button" id="slclose" aria-label="Close">✕</button></div>
     ${have1.length ? `<p class="muted">Tick the cards you want to price. They keep the printing, condition and quantity from your Portfolio, and you can change them on the sell list.</p>
-      <div class="picklist">${have1.map(h => `<label class="pickrow"><input type="checkbox" data-id="${h.id}"><img src="${holdingThumb(h)}" alt=""><span>${esc(cname(h))} ×${h.qty}<small>${esc(h.setName || h.set)} · #${esc(h.num)} · ${esc(finishLabel(h.set, h.printing))} · ${COND_SHORT[h.cond]}</small></span></label>`).join("")}</div>
+      <div class="picklist">${have1.map(h => `<label class="pickrow"><input type="checkbox" data-id="${h.id}"><img src="${holdingThumb(h)}" alt="" loading="lazy" decoding="async"><span>${esc(cname(h))} ×${h.qty}<small>${esc(h.setName || h.set)} · #${esc(h.num)} · ${esc(finishLabel(h.set, h.printing))} · ${COND_SHORT[h.cond]}</small></span></label>`).join("")}</div>
       <div class="btnrow"><button type="button" class="primary" id="sladd">Add selected</button><button type="button" id="slall">Select all</button></div>`
       : `<p class="muted" style="padding:16px 0">${holds.length ? "All of your Portfolio cards are already on the sell list." : "Your Portfolio is empty. Use + Add card to search any card, or add cards to your Portfolio first."}</p>`}`;
   sldg.showModal();
@@ -2684,7 +2731,8 @@ function renderCost() {
   el.querySelectorAll("[data-cw]").forEach(b => b.onclick = () => { costPick.what = b.dataset.cw; save(); el.querySelector(`[data-cw="${costPick.what}"]`).focus(); });
   $("hm-costset").onchange = e => { costPick.set = e.target.value; save(); $("hm-costset").focus(); };
 }
-function renderHome() {
+function renderHome() { drawing(drawHome); }
+function drawHome() {
   const root = $("home"); if (!root) return;
   const st = homeStats(), lit = st.owned ? Math.min(6, Math.max(1, Math.ceil(st.pct / 100 * 6))) : 0;
   const setsWithCards = st.rows.filter(r => r.owned).length;
@@ -2806,15 +2854,21 @@ const SNAP = new Map(); for (const g of CATALOG.G) for (const k of g.k) if (k[4]
 const WPKEY = "pokemon-wish-live";
 let wishLive = load(WPKEY, {});   // product id -> [NM price, ISO time]
 const shortDate = d => new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const dayMemo = new Map();
+function dayOf(at) {   // the local day a price is from; the same few dates come up again and again
+  let d = dayMemo.get(at);
+  if (d === undefined) { if (dayMemo.size > 5000) dayMemo.clear(); dayMemo.set(at, d = new Date(at).setHours(0, 0, 0, 0) || 0); }
+  return d;
+}
 function wishPrice(pid, setId, num) {
   const opts = [], lv = pid != null ? wishLive[pid] : null, sn = pid != null ? SNAP.get(+pid) : null;   // ids are text in your sets but numbers in the catalog
-  if (lv) opts.push({ v: lv[0], at: new Date(lv[1]), pre: "live " });
+  if (lv) opts.push({ v: lv[0], at: lv[1], pre: "live " });
   const pr = pricesAll[setId], sv = pr ? mainMarketOf(pr, num) : null;
-  if (sv != null) { const e = pr.cards[num]; opts.push({ v: sv, at: new Date(e.updated ? String(e.updated).replace(/\//g, "-") + "T12:00:00" : pr.fetched), pre: "" }); }   // the date of this card's own price, not of the last refresh
-  if (sn != null) opts.push({ v: sn, at: new Date((CATALOG.ps || CATALOG.snap) + "T12:00:00"), pre: "snapshot " });
+  if (sv != null) { const e = pr.cards[num]; opts.push({ v: sv, at: e.updated ? String(e.updated).replace(/\//g, "-") + "T12:00:00" : pr.fetched, pre: "" }); }   // the date of this card's own price, not of the last refresh
+  if (sn != null) opts.push({ v: sn, at: (CATALOG.ps || CATALOG.snap) + "T12:00:00", pre: "snapshot " });
   if (!opts.length) return null;
-  const day = o => new Date(o.at).setHours(0, 0, 0, 0) || 0, best = opts.reduce((a, b) => day(b) > day(a) ? b : a);   // same day: live, then saved, then built-in
-  return { v: best.v, note: best.pre + shortDate(best.at) };
+  const best = opts.length === 1 ? opts[0] : opts.reduce((a, b) => dayOf(b.at) > dayOf(a.at) ? b : a);   // same day: live, then saved, then built-in
+  return { v: best.v, get note() { return best.pre + shortDate(best.at); } };
 }
 
 const wishPriceHtml = p => p ? `<span class="wprice" title="TCGplayer market price · ${esc(p.note)}"><b>${money(p.v)}</b><small>${p.note.startsWith("live") ? '<i class="live"></i><span class="src">Live · </span>' : '<span class="src">Market · </span>'}${esc(p.note.replace(/^(live|snapshot) /, ""))}</small></span>` : '<span class="wprice none"><b>No price yet</b></span>';
@@ -2957,7 +3011,7 @@ function showView(v) {
   document.querySelectorAll("#mainnav button").forEach(b => { b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-current", b.dataset.v === v ? "page" : "false"); });
   document.body.classList.remove("side-open");
   if (v === "home") { renderHome(); maybeRefreshHome(); }
-  else if (v === "portfolio") { renderPortfolio(); maybeRefreshHeld(); }
+  else if (v === "portfolio") { rowsShown = ROWS; renderPortfolio(); maybeRefreshHeld(); }
   else if (v === "wish") renderWishlist();
   else if (v === "sell") { renderSell(); maybeRefreshSells(); }
   else render();
