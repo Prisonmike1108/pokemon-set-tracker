@@ -1723,7 +1723,8 @@ async function mergeImport(data) {
   saveHolds(); save();
   if (load(HKEY, []).length !== holds.length || Object.keys(load(XKEY, {})).length !== Object.keys(extra).length) alert("This browser ran out of storage, so the import could not be saved completely. Export a backup before closing this page.");
   syncChecklist(); showView("portfolio");
-  toast(`${from}: added ${added.toLocaleString()} entries${updated ? `, raised the quantity on ${updated}` : ""}${kept ? `, kept ${kept} you already had` : ""}${missed.length ? `. Couldn’t place ${missed.length}: ${missed.slice(0, 3).join(", ")}` : ""}.`, 12000);
+  const placed = count - data.cards.filter(x => missed.includes(x.name)).reduce((s, x) => s + (+x.qty || 1), 0);
+  toast(`${from}: ${placed.toLocaleString()} of ${count.toLocaleString()} cards are in your Portfolio. Added ${added.toLocaleString()} entries${updated ? `, raised the quantity on ${updated}` : ""}${kept ? `, kept ${kept} you already had` : ""}${missed.length ? `. Couldn’t place ${missed.length}: ${missed.slice(0, 3).join(", ")}` : ""}.`, 12000);
 }
 $("reset").onclick = () => {
   if (confirm(`Clear your collection for ${cur().name}? Cards you checked off are also removed from your Portfolio (entries you edited stay). Other sets and your wishlist are kept.`)) {
@@ -2631,13 +2632,21 @@ function fixAutoPrintings(setId) {
 // Home: a Pokémon Center-style front page
 // ====================================================================
 const BALL = cls => `<svg class="ball ${cls || ""}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" class="b-bot"/><path d="M2 16a14 14 0 0 1 28 0z" class="b-top"/><path d="M2 16h28" class="b-line"/><circle cx="16" cy="16" r="4.4" class="b-btn"/></svg>`;
+// Every set that counts as yours: the ones open as tabs, then any other set you own a card from
+function mySets() {
+  const open = tabs.filter(id => SETS[id]);
+  return [...open, ...Object.keys(SETS).filter(id => !open.includes(id) && SETS[id].cards.some(c => have[c.id] || first[c.id])).sort((a, b) => SETS[a].name.localeCompare(SETS[b].name))];
+}
+function openSet(id) { if (!tabs.includes(id)) { tabs.push(id); store(TKEY, tabs); } showView("sets"); switchTo(id); }
+let homeAll = false;
 function homeStats() {
-  const rows = tabs.filter(id => SETS[id]).map(id => {
+  const rows = mySets().map(id => {
     const s = SETS[id];
     return { id, name: s.name, owned: s.cards.filter(c => have[c.id]).length, firsts: s.cards.filter(c => first[c.id]).length, total: s.cards.length };
   });
   const owned = rows.reduce((a, r) => a + r.owned, 0), total = rows.reduce((a, r) => a + r.total, 0);
-  return { rows, owned, total, pct: total ? owned / total * 100 : 0 };
+  const open = rows.filter(r => tabs.includes(r.id)), sum = k => open.reduce((a, r) => a + r[k], 0);   // the percentage is about the sets you opened to complete
+  return { rows, owned, total, tracked: open.length, pct: sum("total") ? sum("owned") / sum("total") * 100 : 0 };
 }
 // ---------- Collection cost by condition (one copy of each card) ----------
 let costPick = { set: "all", what: "have", ...load("pokemon-cost-view", {}) };
@@ -2662,13 +2671,13 @@ function costTotals(ids, what) {
 }
 function renderCost() {
   const el = $("hm-cost"); if (!el) return;
-  const ids = tabs.filter(id => SETS[id]); if (costPick.set !== "all" && !ids.includes(costPick.set)) costPick.set = "all";
+  const ids = costPick.what === "have" ? mySets() : tabs.filter(id => SETS[id]); if (costPick.set !== "all" && !ids.includes(costPick.set)) costPick.set = "all";
   if (!COST_WHAT[costPick.what]) costPick.what = "have";
   const r = costTotals(costPick.set === "all" ? ids : [costPick.set], costPick.what), count = r.n + r.none, est = r.n - r.real, cards = n => `${n} card${n === 1 ? "" : "s"}`;
   const empty = costPick.what === "have" ? "No cards checked off here yet." : costPick.what === "need" && ids.length ? "Nothing left to find. You have them all!" : "No sets yet.";
   el.innerHTML = `<h3>Collection cost by condition</h3><div class="pc-body">
     <div class="cost-bar"><div class="cost-seg" role="group" aria-label="Which cards to add up">${Object.entries(COST_WHAT).map(([k, v]) => `<button type="button" data-cw="${k}" class="${k === costPick.what ? "on" : ""}" aria-pressed="${k === costPick.what}">${k === "all" && costPick.set === "all" ? "Full sets" : v}</button>`).join("")}</div>
-      <select id="hm-costset" aria-label="Set"><option value="all">All my sets</option>${ids.map(id => `<option value="${id}"${id === costPick.set ? " selected" : ""}>${esc(SETS[id].name)}</option>`).join("")}</select></div>
+      <select id="hm-costset" aria-label="Set"><option value="all">${costPick.what === "have" ? "All my sets" : "All open sets"}</option>${ids.map(id => `<option value="${id}"${id === costPick.set ? " selected" : ""}>${esc(SETS[id].name)}</option>`).join("")}</select></div>
     ${!count ? `<div class="muted">${empty}</div>` : `<div class="cost-boxes">${COND_LIST.map((k, i) => `<div class="cost-box"><span>${k}</span><b>${r.n ? money(r.sum[i]) : "–"}</b></div>`).join("")}</div>
     <div class="muted">One copy of each of ${cards(count)}${r.none ? `; ${r.none} without a price ${r.none === 1 ? "is" : "are"} left out` : ""}. ${!r.n ? "" : !est ? "Every condition uses real JustTCG prices." : `Near Mint uses market prices. The other conditions are ${r.real ? `real JustTCG prices for ${cards(r.real)} and estimates for ${est}` : "estimates"}, based on the percentages in ⚙.`}</div>`}</div>`;
   const save = () => { store("pokemon-cost-view", costPick); renderCost(); };
@@ -2692,19 +2701,20 @@ function renderHome() {
   const nm = (settings.name || "").trim();
   const greetTitle = (st.owned ? "Welcome back" : "Welcome") + (nm ? ", " + esc(nm) : "") + "!";
   const greet = st.owned
-    ? `You’ve collected ${st.owned} card${st.owned === 1 ? "" : "s"} across ${setsWithCards} set${setsWithCards === 1 ? "" : "s"}. That’s ${pctText} of the ${st.rows.length} set${st.rows.length === 1 ? "" : "s"} you’re tracking.`
+    ? `You’ve collected ${st.owned} card${st.owned === 1 ? "" : "s"} across ${setsWithCards} set${setsWithCards === 1 ? "" : "s"}. That’s ${pctText} of the ${st.tracked === 1 ? "set" : st.tracked + " sets"} you have open.`
     : "Check a card off in Sets and it lands in your Portfolio. I’ll keep count of how much of each set you’ve collected.";
   root.innerHTML = `
   <div class="kpis">
-    <div class="kpi" style="--c:var(--k1)"><span>Cards collected</span><b>${st.owned}</b><small>of ${st.total} in your sets</small></div>
-    <div class="kpi" style="--c:var(--k3)"><span>Sets tracked</span><b>${st.rows.length}</b><small>${setsWithCards} started</small></div>
+    <div class="kpi" style="--c:var(--k1)"><span>Cards collected</span><b>${st.owned.toLocaleString()}</b><small>${qty.toLocaleString()} counting copies</small></div>
+    <div class="kpi" style="--c:var(--k3)"><span>Sets with cards</span><b>${setsWithCards}</b><small>${st.tracked} open as tabs</small></div>
     <div class="kpi" style="--c:var(--k4)"><span>Portfolio value</span><b>${money(now)}</b><small>${qty} card${qty === 1 ? "" : "s"}</small></div>
     <div class="kpi" style="--c:var(--k2)"><span>On your wishlists</span><b>${Object.keys(wish).length}</b><small>${wishLists.length} list${wishLists.length === 1 ? "" : "s"}</small></div>
   </div>
   <div class="ovgrid">
   <div class="ovmain">
     <section class="pc-panel"><h3>Collection</h3><div class="pc-body">
-      ${st.rows.map(r => `<button type="button" class="pc-set" data-set="${r.id}"><span class="row"><span>${esc(r.name)}</span><span>${r.owned} / ${r.total}${r.firsts ? ` <small>· ${r.firsts} 1st Ed.</small>` : ""}</span></span><span class="pc-bar"><i style="width:${r.total ? r.owned / r.total * 100 : 0}%"></i></span></button>`).join("") || '<div class="muted">No sets yet.</div>'}
+      ${(homeAll ? st.rows : st.rows.slice(0, Math.max(8, st.tracked))).map(r => `<button type="button" class="pc-set" data-set="${r.id}"><span class="row"><span>${esc(r.name)}</span><span>${r.owned} / ${r.total}${r.firsts ? ` <small>· ${r.firsts} 1st Ed.</small>` : ""}</span></span><span class="pc-bar"><i style="width:${r.total ? r.owned / r.total * 100 : 0}%"></i></span></button>`).join("") || '<div class="muted">No sets yet.</div>'}
+      ${st.rows.length > Math.max(8, st.tracked) ? `<button type="button" id="hm-allsets" aria-expanded="${homeAll}">${homeAll ? "Show fewer sets" : `Show all ${st.rows.length} sets`}</button>` : ""}
       <button type="button" id="hm-addset">+ Add a set</button>
     </div></section>
     <section class="pc-panel" id="hm-cost" aria-label="Collection cost by condition"></section>
@@ -2736,7 +2746,8 @@ function renderHome() {
     </div></section>
   </aside>
   </div>`;
-  root.querySelectorAll(".pc-set").forEach(b => b.onclick = () => { showView("sets"); switchTo(b.dataset.set); });
+  root.querySelectorAll(".pc-set").forEach(b => b.onclick = () => openSet(b.dataset.set));
+  if ($("hm-allsets")) $("hm-allsets").onclick = () => { homeAll = !homeAll; renderHome(); $("hm-allsets").focus(); };
   renderCost();
   $("hm-addset").onclick = () => openAdd();
   $("hm-port").onclick = () => showView("portfolio");
