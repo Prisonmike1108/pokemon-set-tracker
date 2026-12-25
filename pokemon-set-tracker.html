@@ -585,6 +585,12 @@ dialog#ddlg { width:min(94vw,820px); } dialog#ddlg .addbox { gap:12px; padding:1
 .drow .dv { grid-column:3; text-align:right; font-variant-numeric:tabular-nums; } .drow .dv b, .drow .dv small { display:block; white-space:nowrap; } .drow .dbar { grid-column:2/4; height:5px; }
 .drow .dv small.dgot, .drow .dv small.up { color:var(--up); font-weight:700; } .drow .dv small.down { color:var(--down); font-weight:700; }
 @media (max-width:599px) { dialog#ddlg .addbox { padding:14px; } .dkpis { grid-template-columns:1fr 1fr; } .dctl .cost-seg { width:100%; } .dctl select { margin-left:0; flex:1 1 130px; } }
+/* ---- value by set ---- */
+.alloc { --rest:color-mix(in srgb,var(--muted) 55%,var(--card)); margin:16px 0 14px; } .allochead { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; } .allochead h3 { margin:0; font-size:15px; } .allochead .linkish { margin:0; padding:6px 8px; font-size:13px; }
+.allocbar { height:14px; gap:3px; } .alloclegend { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px 8px; margin-top:10px; }
+.alloclegend button { margin:0; padding:7px 9px; border-radius:8px; min-width:0; } .alloclegend .an { display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--muted); font-weight:600; } .alloclegend .an i { flex:none; margin:0; } .alloclegend .an span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.alloclegend b { font-size:16px; font-weight:700; letter-spacing:-.02em; font-variant-numeric:tabular-nums; } .alloclegend small { color:var(--muted); font-size:12.5px; }
+@media (max-width:900px) { .alloclegend { grid-template-columns:repeat(3,minmax(0,1fr)); } } @media (max-width:599px) { .alloclegend { grid-template-columns:1fr 1fr; } }
 </style>
 </head>
 <body>
@@ -1927,6 +1933,16 @@ function holdingChange(h) {
   if (now == null || then == null || !(then > 0)) return null;
   return { d: (now - then) * h.qty, p: (now - then) / then * 100 };
 }
+// Where the value is: the biggest sets, and one block for all the rest
+function allocHtml(vals, all) {
+  const list = Object.entries(vals).sort((a, b) => b[1] - a[1]), n = list.length <= 6 ? list.length : 5, rest = list.slice(n);
+  const parts = list.slice(0, n).map(([s, v], i) => ({ d: "hset|" + s, name: SETS[s] ? SETS[s].name : s, v, c: `var(--a${i})` }));
+  if (rest.length) parts.push({ d: "holds|set", name: `${rest.length} other sets`, v: rest.reduce((x, r) => x + r[1], 0), c: "var(--rest)" });
+  const pct = v => { const p = v / all * 100; return p > 0 && p < 1 ? "<1%" : Math.round(p) + "%"; };
+  return `<section class="alloc" aria-label="Value by set"><div class="allochead"><h3>Value by set</h3><button type="button" class="linkish" data-d="holds|set">${list.length > 1 ? `See all ${list.length} sets` : "See details"} ›</button></div>
+    <div class="allocbar">${parts.filter(p => p.v > 0).map(p => `<i data-d="${p.d}" style="flex:${p.v};background:${p.c}" title="${esc(p.name)} ${money(p.v)}"></i>`).join("")}</div>
+    <div class="alloclegend">${parts.map(p => `<button type="button" data-d="${p.d}"><span class="an"><i style="background:${p.c}"></i><span>${esc(p.name)}</span></span><b>${money(p.v)}</b> <small>${pct(p.v)}</small></button>`).join("")}</div></section>`;
+}
 function renderPortfolio() { drawing(drawPortfolio); }
 function drawPortfolio() {
   const root = $("portfolio");
@@ -1962,14 +1978,13 @@ function drawPortfolio() {
     ${unpriced ? `<div class="muted" style="margin-top:6px">${unpriced} card${unpriced > 1 ? "s have" : " has"} no market price yet (set a price manually on the card). <button type="button" class="linkish" data-d="holds|none">See which</button></div>` : ""}
   </section>
   <section class="stats pstats">
-    <button type="button" data-d="holds|set" class="stat"><b>${qty}</b><span>${holds.length} unique · cards</span></button>
+    <button type="button" data-d="holds|set" class="stat"><b>${qty.toLocaleString()}</b><span>Cards · ${holds.length.toLocaleString()} unique</span></button>
     <button type="button" data-d="holds|paid" class="stat"><b>${withCost.length ? money(cost) : "–"}</b><span>Total paid${withCost.length < holds.length && withCost.length ? ` (${withCost.length} of ${holds.length} logged)` : ""}</span></button>
     <button type="button" data-d="holds|pl" class="stat r-${pl >= 0 ? "U" : "E"}"><b class="${plCards.length ? dir(pl) : ""}">${plCards.length ? signed(pl) : "–"}</b><span>Profit / loss${plCards.length && plCost > 0 ? " · " + pctStr(pl / plCost * 100) : ""}${plCards.length < withCost.length ? " (priced cards only)" : ""}</span></button>
     <button type="button" data-d="holds|up" class="stat"><b class="up">${best ? signed(best.c.d) : "–"}</b><span>Top gainer${best ? " · " + esc(cname(best.h)) : ""}</span></button>
     <button type="button" data-d="holds|down" class="stat"><b class="down">${worst && worst.c.d < 0 ? signed(worst.c.d) : "–"}</b><span>Top loser${worst && worst.c.d < 0 ? " · " + esc(cname(worst.h)) : ""}</span></button>
   </section>
-  ${now > 0 ? `<section class="alloc"><div class="allocbar">${Object.entries(setVals).sort((a, b) => b[1] - a[1]).map(([s, v], i) => `<i data-d="hset|${s}" style="flex:${v};background:var(--a${i % 6})" title="${esc(SETS[s] ? SETS[s].name : s)} ${money(v)}"></i>`).join("")}</div>
-    <div class="alloclegend">${Object.entries(setVals).sort((a, b) => b[1] - a[1]).map(([s, v], i) => `<button type="button" data-d="hset|${s}"><i style="background:var(--a${i % 6})"></i>${esc(SETS[s] ? SETS[s].name : s)} <b>${money(v)}</b></button>`).join("")}</div></section>` : ""}
+  ${now > 0 ? allocHtml(setVals, now) : ""}
   <div class="controls pcontrols">
     <input type="search" id="pq" placeholder="Search your cards…" value="${esc(pq)}">
     <select id="pset"><option value="">All sets</option>${[...new Set(holds.map(h => h.set))].map(s => `<option value="${s}"${s === pset ? " selected" : ""}>${esc(SETS[s] ? SETS[s].name : s)}</option>`).join("")}</select>
