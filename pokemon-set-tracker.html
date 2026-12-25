@@ -591,6 +591,11 @@ dialog#ddlg { width:min(94vw,820px); } dialog#ddlg .addbox { gap:12px; padding:1
 .alloclegend button { margin:0; padding:7px 9px; border-radius:8px; min-width:0; } .alloclegend .an { display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--muted); font-weight:600; } .alloclegend .an i { flex:none; margin:0; } .alloclegend .an span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .alloclegend b { font-size:16px; font-weight:700; letter-spacing:-.02em; font-variant-numeric:tabular-nums; } .alloclegend small { color:var(--muted); font-size:12.5px; }
 @media (max-width:900px) { .alloclegend { grid-template-columns:repeat(3,minmax(0,1fr)); } } @media (max-width:599px) { .alloclegend { grid-template-columns:1fr 1fr; } }
+/* ---- Collection filters ---- */
+#hm-list { display:flex; flex-direction:column; gap:10px; } .hm-filter { display:grid; grid-template-columns:minmax(150px,1.4fr) repeat(3,minmax(0,1fr)); gap:8px; } .hm-filter > * { min-width:0; width:100%; min-height:40px; padding:5px 12px; }
+.hm-found { display:flex; justify-content:space-between; align-items:center; gap:10px; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; } .hm-found .linkish { margin:0; padding:5px 8px; white-space:nowrap; }
+.pc-set .row > span:first-child { min-width:0; } .pc-set .row > span:last-child { white-space:nowrap; } .pc-set .row small { margin-right:8px; }
+@media (max-width:1100px) { .hm-filter { grid-template-columns:1fr 1fr; } } @media (max-width:420px) { .pc-set .row { flex-wrap:wrap; gap:1px 10px; } .pc-set .row > span { flex:1 1 100%; } .pc-set .row > span:last-child { display:flex; flex-direction:row-reverse; justify-content:space-between; } .pc-set .row small { margin:0; } }
 </style>
 </head>
 <body>
@@ -1530,7 +1535,7 @@ function repaintSoon() {   // many sets can finish at once, so draw the page onc
   if (repaintTimer) return;
   repaintTimer = setTimeout(() => {
     repaintTimer = 0;
-    const f = document.activeElement, id = f && f.id, sel = id === "pq" ? [f.selectionStart, f.selectionEnd] : null;
+    const f = document.activeElement, id = f && f.id, sel = id === "pq" || id === "hm-q" ? [f.selectionStart, f.selectionEnd] : null;
     if (view === "portfolio") renderPortfolio(); if (view === "sell") renderSell(); if (view === "home") renderHome();
     if (id && !f.isConnected && $(id)) { $(id).focus({ preventScroll: true }); if (sel) $(id).setSelectionRange(...sel); }
   }, 1200);
@@ -2727,11 +2732,48 @@ function mySets() {
   return [...open, ...Object.keys(SETS).filter(id => !open.includes(id) && SETS[id].cards.some(c => have[c.id] || first[c.id])).sort((a, b) => SETS[a].name.localeCompare(SETS[b].name))];
 }
 function openSet(id) { if (!tabs.includes(id)) { tabs.push(id); store(TKEY, tabs); } showView("sets"); switchTo(id); }
-let homeAll = false;
+let homeAll = false, homeQ = "";
+let homePick = { show: "", era: "", sort: "open", ...load("pokemon-home-filter", {}) };
+const ERAS = ["Mega Evolution", "Scarlet & Violet", "Sword & Shield", "Sun & Moon", "XY", "Diamond & Pearl to Black & White", "EX (2003–2006)", "Classic (1999–2002)", "Chinese", "Promos, Japanese & special"];
+function eraOf(s) {
+  const y = s.year || 0;
+  if (s.gem) return ERAS[8];
+  if (s.id.startsWith("other-") || /^(POP Series|McDonald|Trick or Trade|Trading Card Game Classic|Prize Pack)/i.test(s.name)) return ERAS[9];
+  if (ERAS.slice(0, 3).includes(s.series)) return s.series;
+  if (/^EX /.test(s.name)) return ERAS[6];
+  if (/^(Aquapolis|Skyridge)$/i.test(s.name) || (y && y <= 2002)) return ERAS[7];
+  return !y ? ERAS[9] : y <= 2006 ? ERAS[6] : y <= 2013 ? ERAS[5] : y <= 2016 ? ERAS[4] : y <= 2019 ? ERAS[3] : y <= 2022 ? ERAS[2] : y <= 2024 ? ERAS[1] : ERAS[0];
+}
+const HOME_SHOW = [["", "All sets", () => true], ["open", "Open as tabs", r => tabs.includes(r.id)], ["closed", "Not open", r => !tabs.includes(r.id)], ["half", "At least half done", r => r.pct >= .5 && r.pct < 1], ["low", "Less than half done", r => r.pct >= 0 && r.pct < .5], ["done", "Finished", r => r.pct === 1]];
+const HOME_SORT = [["open", "Open sets first", null], ["pct", "Most complete", (a, b) => b.pct - a.pct], ["cards", "Most cards", (a, b) => b.owned - a.owned], ["value", "Highest value", (a, b) => b.value - a.value], ["new", "Newest", (a, b) => b.year - a.year], ["old", "Oldest", (a, b) => (a.year || 9999) - (b.year || 9999)], ["name", "A–Z", (a, b) => a.name.localeCompare(b.name)]];
+function drawSets(rows) {   // only the list, so the search box keeps its cursor
+  const el = $("hm-list"); if (!el) return;
+  const q = homeQ.trim().toLowerCase(), show = HOME_SHOW.find(x => x[0] === homePick.show) || HOME_SHOW[0], sort = HOME_SORT.find(x => x[0] === homePick.sort) || HOME_SORT[0];
+  const on = !!(q || homePick.show || homePick.era);
+  let list = rows.filter(r => (!q || r.name.toLowerCase().includes(q)) && (!homePick.era || r.era === homePick.era) && show[2](r));
+  if (sort[2]) list = list.slice().sort(sort[2]);
+  const first8 = Math.max(8, rows.filter(r => tabs.includes(r.id)).length), some = on || homeAll ? list : list.slice(0, first8);
+  el.innerHTML = (on ? `<div class="hm-found" role="status"><span>${list.length} of ${rows.length} sets · ${list.reduce((a, r) => a + r.owned, 0).toLocaleString()} cards · ${money(list.reduce((a, r) => a + r.value, 0))}</span><button type="button" class="linkish" id="hm-clear">Clear filters</button></div>` : "")
+    + (some.map(r => `<button type="button" class="pc-set" data-set="${r.id}"><span class="row"><span>${esc(r.name)}</span><span><small>${r.pct >= 0 ? Math.round(r.pct * 100) + "% · " : ""}${money(r.value)}${r.firsts ? ` · ${r.firsts} 1st Ed.` : ""}</small> ${r.owned} / ${r.total}</span></span><span class="pc-bar"><i style="width:${r.total ? r.owned / r.total * 100 : 0}%"></i></span></button>`).join("") || `<div class="muted">${rows.length ? "No sets match. Try clearing the filters." : "No sets yet."}</div>`)
+    + (!on && list.length > first8 ? `<button type="button" id="hm-allsets" aria-expanded="${homeAll}">${homeAll ? "Show fewer sets" : `Show all ${list.length} sets`}</button>` : "");
+  el.querySelectorAll(".pc-set").forEach(b => b.onclick = () => openSet(b.dataset.set));
+  if ($("hm-allsets")) $("hm-allsets").onclick = () => { homeAll = !homeAll; drawSets(rows); $("hm-allsets").focus(); };
+  if ($("hm-clear")) $("hm-clear").onclick = () => { homeQ = ""; homePick.show = homePick.era = ""; store("pokemon-home-filter", homePick); $("hm-q").value = $("hm-show").value = $("hm-era").value = ""; drawSets(rows); $("hm-q").focus(); };
+}
+function setFilters(rows) {
+  const eras = ERAS.filter(e => rows.some(r => r.era === e)); if (!eras.includes(homePick.era)) homePick.era = "";
+  if (rows.length < 5) { homeQ = homePick.show = homePick.era = ""; return ""; }   // nothing worth filtering yet
+  const opts = (l, v) => l.map(([k, n]) => `<option value="${esc(k)}"${k === v ? " selected" : ""}>${esc(n)}</option>`).join("");
+  return `<div class="hm-filter"><input type="search" id="hm-q" placeholder="Search your sets…" aria-label="Search your sets" value="${esc(homeQ)}">
+    <select id="hm-show" aria-label="Which sets to show">${opts(HOME_SHOW, homePick.show)}</select>
+    <select id="hm-era" aria-label="Era">${opts([["", "All eras"], ...eras.map(e => [e, e])], homePick.era)}</select>
+    <select id="hm-sort" aria-label="Sort sets">${opts(HOME_SORT.map(([k, n]) => [k, "Sort: " + n]), homePick.sort)}</select></div>`;
+}
 function homeStats() {
   const rows = mySets().map(id => {
     const s = SETS[id];
-    return { id, name: s.name, owned: s.cards.filter(c => have[c.id]).length, firsts: s.cards.filter(c => first[c.id]).length, total: s.cards.length };
+    const got = s.cards.filter(c => have[c.id]);
+    return { id, name: s.name, era: eraOf(s), year: s.year || 0, value: got.reduce((a, c) => a + (bestPrice(c) || 0), 0), pct: id.startsWith("other-") || !s.cards.length ? -1 : got.length / s.cards.length, owned: got.length, firsts: s.cards.filter(c => first[c.id]).length, total: s.cards.length };
   });
   const owned = rows.reduce((a, r) => a + r.owned, 0), total = rows.reduce((a, r) => a + r.total, 0);
   const open = rows.filter(r => tabs.includes(r.id)), sum = k => open.reduce((a, r) => a + r[k], 0);   // the percentage is about the sets you opened to complete
@@ -2797,14 +2839,13 @@ function drawHome() {
   <div class="kpis">
     <button type="button" class="kpi" data-d="home|cards" style="--c:var(--k1)"><span>Cards collected</span><b>${st.owned.toLocaleString()}</b><small>${qty.toLocaleString()} counting copies</small></button>
     <button type="button" class="kpi" data-d="home|sets" style="--c:var(--k3)"><span>Sets with cards</span><b>${setsWithCards}</b><small>${st.tracked} open as tabs</small></button>
-    <button type="button" class="kpi" data-d="holds|set" style="--c:var(--k4)"><span>Portfolio value</span><b>${money(now)}</b><small>${qty} card${qty === 1 ? "" : "s"}</small></button>
+    <button type="button" class="kpi" data-d="holds|set" style="--c:var(--k4)"><span>Portfolio value</span><b>${money(now)}</b><small>${qty.toLocaleString()} card${qty === 1 ? "" : "s"}</small></button>
     <button type="button" class="kpi" data-d="home|wish" style="--c:var(--k2)"><span>On your wishlists</span><b>${Object.keys(wish).length}</b><small>${wishLists.length} list${wishLists.length === 1 ? "" : "s"}</small></button>
   </div>
   <div class="ovgrid">
   <div class="ovmain">
     <section class="pc-panel"><h3>Collection</h3><div class="pc-body">
-      ${(homeAll ? st.rows : st.rows.slice(0, Math.max(8, st.tracked))).map(r => `<button type="button" class="pc-set" data-set="${r.id}"><span class="row"><span>${esc(r.name)}</span><span>${r.owned} / ${r.total}${r.firsts ? ` <small>· ${r.firsts} 1st Ed.</small>` : ""}</span></span><span class="pc-bar"><i style="width:${r.total ? r.owned / r.total * 100 : 0}%"></i></span></button>`).join("") || '<div class="muted">No sets yet.</div>'}
-      ${st.rows.length > Math.max(8, st.tracked) ? `<button type="button" id="hm-allsets" aria-expanded="${homeAll}">${homeAll ? "Show fewer sets" : `Show all ${st.rows.length} sets`}</button>` : ""}
+      ${setFilters(st.rows)}<div id="hm-list"></div>
       <button type="button" id="hm-addset">+ Add a set</button>
     </div></section>
     <section class="pc-panel" id="hm-cost" aria-label="Collection cost by condition"></section>
@@ -2836,8 +2877,11 @@ function drawHome() {
     </div></section>
   </aside>
   </div>`;
-  root.querySelectorAll(".pc-set").forEach(b => b.onclick = () => openSet(b.dataset.set));
-  if ($("hm-allsets")) $("hm-allsets").onclick = () => { homeAll = !homeAll; renderHome(); $("hm-allsets").focus(); };
+  drawSets(st.rows);
+  if ($("hm-q")) {
+    $("hm-q").oninput = e => { homeQ = e.target.value; drawSets(st.rows); };
+    for (const k of ["show", "era", "sort"]) $("hm-" + k).onchange = e => { homePick[k] = e.target.value; store("pokemon-home-filter", homePick); drawSets(st.rows); };
+  }
   renderCost();
   $("hm-addset").onclick = () => openAdd();
   $("hm-port").onclick = () => showView("portfolio");
