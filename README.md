@@ -52,3 +52,5 @@ Set and card catalog snapshot from [TCGCSV](https://tcgcsv.com) (TCGplayer data)
 ## For power users (optional)
 
 The [`extras`](extras) folder has a small Python helper that fetches daily prices for whole sets, can backfill up to a year of price history, and can keep your data in a file. You do not need it for anything above.
+
+The app's font is [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans), Copyright 2020 The Plus Jakarta Sans Project Authors, used under the [SIL Open Font License 1.1](https://openfontlicense.org).
