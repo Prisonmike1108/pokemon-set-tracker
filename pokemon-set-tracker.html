@@ -1416,6 +1416,27 @@ async function jtCall(ids) {   // one batch of <= 20 TCGplayer product ids (the 
   if (!r.ok) throw new Error("JustTCG answered " + r.status);
   return r.json();
 }
+const jtQueue = []; let jtPumping = false, jtNextAt = 0;
+function jtPooled(ids) { return new Promise(done => { jtQueue.push({ left: new Set(ids), data: [], meta: null, done }); jtPump(); }); }
+async function jtPump() {
+  if (jtPumping) return; jtPumping = true;
+  await sleep(250);   // let the other sets join the first batch
+  while (jtQueue.length) {
+    const wait = jtNextAt - Date.now(); if (wait > 0) await sleep(wait);
+    const want = new Set(); for (const j of jtQueue) for (const id of j.left) if (want.size < 20) want.add(id);
+    jtNextAt = Date.now() + 6500;
+    let body;
+    try { body = await jtCall([...want]); }
+    catch (e) { for (const j of jtQueue.splice(0)) j.done({ data: j.data, _metadata: j.meta, error: e }); break; }   // hand over what did arrive
+    const byId = new Map(((body && body.data) || []).map(c => [String(c.tcgplayerId), c]));
+    for (const j of jtQueue.slice()) {
+      for (const id of want) if (j.left.delete(id) && byId.has(id)) j.data.push(byId.get(id));
+      j.meta = (body && body._metadata) || j.meta;
+      if (!j.left.size) { jtQueue.splice(jtQueue.indexOf(j), 1); j.done({ data: j.data, _metadata: j.meta }); }
+    }
+  }
+  jtPumping = false; if (jtQueue.length) jtPump();
+}
 function jtTargets(setId) {   // product id -> { num, map } for every card of this set you own, wishlisted or hold
   const s = SETS[setId], nums = new Set();
   for (const h of holds) if (h.set === setId) nums.add(h.num);
@@ -1442,14 +1463,11 @@ function jtMerge(cards, t, c, today) {   // one JustTCG card -> this app's price
 async function jtOverlay(setId, cards) {   // fresh prices for your cards, written into `cards`
   const targets = jtTargets(setId), ids = [...targets.keys()], today = localDay();
   let remaining = null;
-  for (let i = 0; i < ids.length; i += 20) {
-    const body = await jtCall(ids.slice(i, i + 20));
-    if (body && body._metadata && body._metadata.apiRequestsRemaining != null) remaining = body._metadata.apiRequestsRemaining;
-    for (const c of (body && body.data) || []) {
-      const t = targets.get(String(c.tcgplayerId)); if (!t) continue;
-      jtMerge(cards, t, c, today);
-    }
-    if (i + 20 < ids.length) await sleep(6500);   // free plan: 10 requests a minute
+  if (ids.length) {
+    const body = await jtPooled(ids);
+    if (body._metadata && body._metadata.apiRequestsRemaining != null) remaining = body._metadata.apiRequestsRemaining;
+    for (const c of body.data) { const k = targets.get(String(c.tcgplayerId)); if (k) jtMerge(cards, k, c, today); }
+    if (body.error) throw body.error;
   }
   return { remaining };
 }
@@ -1466,6 +1484,11 @@ function statusText(pr, name) {
   if (pr.src === "jt") return `Prices for ${name} last updated ${when} · fresh TCGplayer prices (JustTCG) for ${j.count || 0} of your cards${j.remaining != null ? ", " + j.remaining + " lookups left" : ""}; other cards use the old feed (can be weeks old).` + (j.error ? ` JustTCG: ${j.error}.` : "");
   return `Prices for ${name} last updated ${when} · pokemontcg.io feed (data as of ${Object.values(pr.cards)[0]?.updated || "?"}, can be weeks old).` + (j.error ? ` JustTCG: ${j.error}.` : (!HELPER && !settings.jtKey ? " Add a free JustTCG key in ⚙ for fresh prices." : ""));
 }
+let repaintTimer = 0;
+function repaintSoon() {   // many sets can finish at once, so draw the page once for all of them
+  if (repaintTimer) return;
+  repaintTimer = setTimeout(() => { repaintTimer = 0; if (view === "portfolio") renderPortfolio(); if (view === "sell") renderSell(); if (view === "home") renderHome(); }, 700);
+}
 async function updatePrices(auto, id = current) {
   if (inflight.has(id) || (SETS[id] && SETS[id].gem)) return;   // no price feed for the Chinese sets
   inflight.add(id); $("prices").disabled = inflight.has(current);
@@ -1474,6 +1497,7 @@ async function updatePrices(auto, id = current) {
     let cards = null, src = "api", jt = null;
     const useJt = !HELPER && !!settings.jtKey;
     if (HELPER) { try { cards = await tcgcsvCards(id); src = "tcgcsv"; } catch (e) { cards = null; } }
+    if (!cards && /^(tcg|other)-/.test(id)) cards = {};
     if (!cards) {
       try {
         const data = await apiGet(`https://api.pokemontcg.io/v2/cards?q=set.id:${id}&select=id,tcgplayer&pageSize=250`);
@@ -1502,9 +1526,7 @@ async function updatePrices(auto, id = current) {
     fixAutoPrintings(id);
     recordHistory(id);
     if (view === "sets" && id === current) { render(); updateStatusLine(); }
-    if (view === "portfolio") renderPortfolio();
-    if (view === "sell") renderSell();
-    if (view === "home") renderHome();
+    repaintSoon();
     if (dlg.open) { const c = findCard(dlg.dataset.id); if (c) renderInfo(c); }
   } catch (err) {
     if (id === current) $("pstatus").textContent = (auto ? "Couldn’t refresh prices automatically" : "Couldn’t reach the price service") + " (it is sometimes down) — " + (pricesAll[id] ? "showing the last saved prices." : "try again in a minute.");
@@ -1513,7 +1535,7 @@ async function updatePrices(auto, id = current) {
 function maybeFetchPrices(id) {
   if (SETS[id] && SETS[id].gem) return;
   const pr = pricesAll[id];
-  const ttl = HELPER ? 6 * 36e5 : (settings.jtKey ? 12 * 36e5 : 864e5);
+  const ttl = HELPER ? 6 * 36e5 : (settings.jtKey && holds.length < 300 ? 12 * 36e5 : 864e5);
   if (!pr || (HELPER && pr.src !== "tcgcsv") || Date.now() - new Date(pr.fetched) > ttl) updatePrices(true, id);
 }
 $("prices").onclick = () => updatePrices(false);
@@ -1642,6 +1664,7 @@ $("file").onchange = async e => {
   try {
     const data = JSON.parse(await f.text());
     if (typeof data !== "object" || Array.isArray(data) || data === null) throw 0;
+    if (data.merge && Array.isArray(data.cards)) { await mergeImport(data); e.target.value = ""; return; }
     if (data.version >= 2 && typeof data.have === "object") {
       have = data.have || {}; wish = data.wish || {}; first = data.first || {};
       if (Array.isArray(data.wishLists) && data.wishLists.length) wishLists = data.wishLists.filter(l => l && l.id && l.name);
@@ -1664,6 +1687,44 @@ $("file").onchange = async e => {
   } catch (err) { alert("That file isn't a valid collection export."); }
   e.target.value = "";
 };
+// Adds cards from another app to what is already here. Nothing you entered is removed or overwritten, and importing the same file twice changes nothing.
+async function mergeImport(data) {
+  const from = String(data.source || "the file"), count = data.cards.reduce((s, x) => s + (+x.qty || 1), 0);
+  if (!confirm(`Add ${count.toLocaleString()} cards from ${from}? They are added to what you already have. Entries you edited yourself are kept as they are.`)) return;
+  if (!setList) await loadSetList();
+  for (const [id, s] of Object.entries(data.extra || {})) if (/^other-[a-z]+$/.test(id) && s && Array.isArray(s.cards)) {
+    const old = extra[id], nums = new Set((old ? old.cards : []).map(c => c[0]));
+    extra[id] = { ...s, cards: [...(old ? old.cards : []), ...s.cards.filter(c => !nums.has(c[0]))], pid: { ...(old ? old.pid : {}), ...(s.pid || {}) } };
+    SETS[id] = makeSet(id, s.name, s.series, s.year, extra[id].cards, extra[id].pid);
+  }
+  store(XKEY, extra);
+  const same = k => ({ unlimited: "normal", unlimitedHolofoil: "holofoil" }[k] || k), before = holds.filter(h => !untouched(h)), ids = new Map(), touched = new Set(), fresh = [];
+  let added = 0, updated = 0, kept = 0, missed = [];
+  for (const x of data.cards) {
+    let sid = x.set || ids.get(x.gid);
+    if (!sid) {
+      const info = setList.find(s => s.gid === x.gid);
+      if (info) { sid = existingFor(info) || info.id; if (!SETS[sid]) { try { await ensureSet(sid); } catch (e) { sid = null; } } }
+      if (sid) ids.set(x.gid, sid);
+    }
+    const c = sid && SETS[sid] && (SETS[sid].cards.find(k => k.num === String(x.num)) || SETS[sid].cards.find(k => sameNum(k.num, x.num)));
+    if (!c) { missed.push(x.name); continue; }
+    const printing = finishKey(String(x.print || "Normal")), cond = COND_LIST.includes(x.cond) ? x.cond : "Near Mint", qty = Math.max(1, +x.qty || 1), isFirst = isFirstPrinting(printing);
+    (isFirst ? first : have)[c.id] = 1; touched.add(sid);
+    const mine = before.filter(h => h.set === sid && h.num === c.num && same(h.printing) === same(printing)), exact = mine.find(h => h.cond === cond);
+    if (exact) { if (exact.qty < qty) { exact.qty = qty; updated++; } else kept++; continue; }
+    if (mine.length && !mine.every(h => h.src === from)) { kept++; continue; }   // you logged this copy yourself: yours wins
+    fresh.push({ id: uid(), set: sid, num: c.num, name: c.name, setName: SETS[sid].name, printing, cond, qty, cost: null, manual: null, added: new Date().toISOString(), note: x.from && x.from.length ? `${from}: ${x.from.join(", ")}` : from, src: from });
+    added++;
+  }
+  // a plain tick (Near Mint, one copy, nothing filled in) gives way to the imported entry for the same card
+  const has = new Set(fresh.map(h => h.set + "|" + h.num + "|" + isFirstPrinting(h.printing)));
+  holds = [...fresh, ...holds.filter(h => !(untouched(h) && has.has(h.set + "|" + h.num + "|" + isFirstPrinting(h.printing))))];
+  saveHolds(); save();
+  if (load(HKEY, []).length !== holds.length || Object.keys(load(XKEY, {})).length !== Object.keys(extra).length) alert("This browser ran out of storage, so the import could not be saved completely. Export a backup before closing this page.");
+  syncChecklist(); showView("portfolio");
+  toast(`${from}: added ${added.toLocaleString()} entries${updated ? `, raised the quantity on ${updated}` : ""}${kept ? `, kept ${kept} you already had` : ""}${missed.length ? `. Couldn’t place ${missed.length}: ${missed.slice(0, 3).join(", ")}` : ""}.`, 12000);
+}
 $("reset").onclick = () => {
   if (confirm(`Clear your collection for ${cur().name}? Cards you checked off are also removed from your Portfolio (entries you edited stay). Other sets and your wishlist are kept.`)) {
     for (const c of cur().cards.concat(cur().errors)) { delete have[c.id]; delete first[c.id]; }
@@ -1721,6 +1782,7 @@ function recordHistory(id) {
 const savedMarket = h => pricesAll[h.set]?.cards?.[h.num]?.p?.[h.printing]?.market ?? null;
 function rawMarket(h) {   // same number as Sets and Wishlist show; other printings only have a saved price
   const v = savedMarket(h);
+  if (v == null && SETS[h.set] && !SETS[h.set].gem && !isFirstPrinting(h.printing) && h.printing !== "reverseHolofoil") return bestPrice(h);
   return v != null && SETS[h.set] && mainKeyOf(pricesAll[h.set], h.num) === h.printing ? bestPrice(h) ?? v : v;
 }
 const condF = h => settings.condF[h.cond] ?? 1;
@@ -1738,7 +1800,8 @@ function unitAt(h, ts) {
   return v * (cp != null && raw > 0 ? cp / raw : condF(h));   // keep the real condition ratio for the past too
 }
 const total = (fn) => holds.reduce((s, h) => { const u = fn(h); return s + (u == null ? 0 : u * h.qty); }, 0);
-const earliest = () => { let e = Infinity; for (const h of holds) { const a = hist[hkey(h.set, h.num, h.printing)]; if (a && a.length) e = Math.min(e, a[0][0]); } return e; };
+let earliestMemo = null;
+const earliest = () => { if (earliestMemo != null) return earliestMemo; queueMicrotask(() => { earliestMemo = null; }); let e = Infinity; for (const h of holds) { const a = hist[hkey(h.set, h.num, h.printing)]; if (a && a.length) e = Math.min(e, a[0][0]); } return earliestMemo = e; };
 function rangeStart(r) { const now = Date.now(), e = earliest(); return Math.max(now - RANGES[r], isFinite(e) ? e : now); }
 function portfolioSeries(r) {
   const now = Date.now(), t0 = rangeStart(r);
